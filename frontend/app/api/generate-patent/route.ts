@@ -1,95 +1,124 @@
 import { type NextRequest, NextResponse } from "next/server"
 
+const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
+const GROQ_MODEL = "llama-3.3-70b-versatile"
+
 export async function POST(request: NextRequest) {
   try {
-    const { title, description } = await request.json()
+    const { title, description, technicalSpecs, uniqueFeatures, problemSolved } = await request.json()
 
     if (!title || !description) {
       return NextResponse.json({ error: "Title and description are required" }, { status: 400 })
     }
 
-    // TODO: Integrate with AI service (OpenAI, Anthropic, etc.)
-    // For now, we'll return a mock patent draft
-    const mockPatentDraft = generateMockPatentDraft(title, description)
+    const groqApiKey = process.env.GROQ_API_KEY
+    if (!groqApiKey) {
+      return NextResponse.json({ error: "GROQ_API_KEY is not configured" }, { status: 500 })
+    }
 
-    // Simulate AI processing time
-    await new Promise((resolve) => setTimeout(resolve, 2000))
+    const inventionDisclosure = [
+      description,
+      technicalSpecs ? `\nTechnical Specifications:\n${technicalSpecs}` : "",
+      uniqueFeatures ? `\nUnique Features:\n${uniqueFeatures}` : "",
+      problemSolved ? `\nProblem Solved:\n${problemSolved}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n")
+
+    const prompt = `You are a USPTO-registered patent attorney. Write a complete, professional Utility Patent application.
+
+INVENTION TITLE: ${title}
+
+INVENTION DISCLOSURE:
+${inventionDisclosure}
+
+Write the COMPLETE patent application with ALL these sections, using proper USPTO formatting:
+
+TITLE OF INVENTION
+[Write a precise, descriptive title]
+
+FIELD OF THE INVENTION
+[Technical field, 1-2 paragraphs]
+
+BACKGROUND OF THE INVENTION
+[Prior art, problems solved, 2-3 paragraphs]
+
+SUMMARY OF THE INVENTION
+[Brief summary, 2-3 paragraphs]
+
+DETAILED DESCRIPTION OF THE PREFERRED EMBODIMENTS
+[Full technical description, 4-6 paragraphs]
+
+CLAIMS
+[Write exactly 15 claims — start with 3 broad independent claims, then 12 dependent claims. Number each claim. Use proper patent language: "comprising", "wherein", "configured to".]
+
+ABSTRACT
+[Single paragraph, max 150 words]
+
+Use formal USPTO language throughout.`
+
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 60000)
+
+    let draft: string
+    try {
+      const groqResponse = await fetch(GROQ_API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${groqApiKey}`,
+        },
+        body: JSON.stringify({
+          model: GROQ_MODEL,
+          messages: [{ role: "user", content: prompt }],
+          temperature: 0.7,
+          max_tokens: 4096,
+        }),
+        signal: controller.signal,
+      })
+
+      clearTimeout(timeoutId)
+
+      if (!groqResponse.ok) {
+        const errText = await groqResponse.text()
+        console.error("Groq API error:", errText)
+        return NextResponse.json({ error: "Failed to generate patent draft from AI" }, { status: 500 })
+      }
+
+      const groqData = await groqResponse.json()
+      draft = groqData.choices?.[0]?.message?.content ?? ""
+    } catch (fetchError: unknown) {
+      clearTimeout(timeoutId)
+      if (fetchError instanceof Error && fetchError.name === "AbortError") {
+        return NextResponse.json({ error: "AI request timed out" }, { status: 504 })
+      }
+      throw fetchError
+    }
+
+    // Optionally call the Python microservice for patentability analysis
+    let analysis: unknown = null
+    try {
+      const analyzeResponse = await fetch("http://localhost:8000/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ source: `${title}\n\n${inventionDisclosure}` }),
+        signal: AbortSignal.timeout(10000),
+      })
+      if (analyzeResponse.ok) {
+        analysis = await analyzeResponse.json()
+      }
+    } catch {
+      // Python microservice not running — proceed without analysis
+    }
 
     return NextResponse.json({
-      draft: mockPatentDraft,
-      patentDraft: mockPatentDraft,
+      draft,
+      patentDraft: draft,
       success: true,
+      ...(analysis ? { analysis } : {}),
     })
   } catch (error) {
     console.error("Error generating patent draft:", error)
     return NextResponse.json({ error: "Failed to generate patent draft" }, { status: 500 })
   }
-}
-
-function generateMockPatentDraft(title: string, description: string): string {
-  return `PATENT APPLICATION
-
-TITLE: ${title}
-
-FIELD OF THE INVENTION
-
-The present invention relates to ${title.toLowerCase()}, and more particularly to systems and methods for implementing innovative solutions in this field.
-
-BACKGROUND OF THE INVENTION
-
-${description.substring(0, 200)}... [Background continues]
-
-SUMMARY OF THE INVENTION
-
-The present invention provides a novel approach to addressing the challenges in the field through innovative design and implementation.
-
-Key aspects of the invention include:
-- Advanced technological integration
-- Improved efficiency and performance
-- Cost-effective implementation
-- Scalable architecture
-
-DETAILED DESCRIPTION OF THE INVENTION
-
-The invention comprises several key components working in conjunction to achieve the desired functionality:
-
-1. Primary System Architecture
-   - Core processing unit
-   - Interface management system
-   - Data handling mechanisms
-
-2. Implementation Details
-   - Technical specifications
-   - Operational parameters
-   - Performance metrics
-
-3. Advantages and Benefits
-   - Enhanced performance over existing solutions
-   - Reduced operational costs
-   - Improved user experience
-   - Scalability for future expansion
-
-CLAIMS
-
-1. A system for ${title.toLowerCase()} comprising:
-   a) A primary processing unit configured to...
-   b) An interface system adapted to...
-   c) A control mechanism designed to...
-
-2. The system of claim 1, wherein the primary processing unit further comprises...
-
-3. A method for implementing ${title.toLowerCase()}, the method comprising:
-   a) Initializing the system components...
-   b) Processing input data according to...
-   c) Generating output results based on...
-
-[Additional claims would continue...]
-
-ABSTRACT
-
-${description.substring(0, 150)}... This invention provides a comprehensive solution that addresses current limitations while offering improved performance and efficiency.
-
----
-
-Note: This is an AI-generated draft for initial review. Professional patent attorney consultation is recommended before filing.`
 }
