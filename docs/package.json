@@ -1,0 +1,11 @@
+{
+  "name": "patentchain-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "pdf": "node render-pdf.mjs"
+  },
+  "devDependencies": {
+    "puppeteer": "^24.2.0"
+  }
+}

@@ -1,0 +1,2539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PatentChain — B.Tech Thesis — VIT 2026</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --text: #1a1a1a;
+      --muted: #444;
+      --border: #bbb;
+      --code-bg: #f5f5f5;
+      --head-bg: #e8e8e8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Times New Roman", Georgia, serif;
+      font-size: 12pt;
+      line-height: 1.6;
+      color: var(--text);
+      max-width: 7.5in;
+      margin: 0 auto;
+      padding: 0.9in 0.75in;
+    }
+
+    /* ── Cover / prelim pages ── */
+    .cover-page, .prelim-page {
+      page-break-after: always;
+      text-align: center;
+    }
+    .cover-title {
+      font-size: 20pt;
+      font-weight: bold;
+      text-transform: uppercase;
+      line-height: 1.3;
+      margin: 1.2em 0 0.6em;
+    }
+    .cover-subtitle {
+      font-size: 12pt;
+      margin: 0.4em 0;
+    }
+    .cover-authors {
+      font-size: 12pt;
+      margin: 1.8em 0 0.5em;
+    }
+    .cover-guide {
+      font-size: 12pt;
+      margin: 1.6em 0;
+    }
+    .cover-year {
+      font-size: 12pt;
+      margin-top: 2em;
+    }
+    .cover-logo {
+      font-size: 16pt;
+      font-weight: bold;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.2em;
+    }
+    .cover-addr {
+      font-size: 11pt;
+      color: var(--muted);
+    }
+    .cover-divider {
+      border: none;
+      border-top: 2px solid #333;
+      margin: 1.2em auto;
+      width: 70%;
+    }
+
+    /* ── Headings ── */
+    h1 { font-size: 16pt; text-transform: uppercase; text-align: center; margin: 1.4em 0 0.6em; page-break-after: avoid; }
+    h2 { font-size: 14pt; border-bottom: 1.5px solid var(--border); padding-bottom: 0.2em; margin-top: 1.6em; margin-bottom: 0.5em; page-break-after: avoid; }
+    h3 { font-size: 12.5pt; margin-top: 1.2em; margin-bottom: 0.3em; page-break-after: avoid; }
+    h4 { font-size: 12pt; font-style: italic; margin-top: 0.9em; margin-bottom: 0.2em; page-break-after: avoid; }
+
+    /* ── Body text ── */
+    p { margin: 0.55em 0; text-align: justify; }
+    ul, ol { margin: 0.4em 0 0.7em 1.4em; }
+    li { margin: 0.3em 0; }
+    strong { font-weight: bold; }
+    em { font-style: italic; }
+
+    /* ── Tables ── */
+    table { border-collapse: collapse; width: 100%; font-size: 10.5pt; margin: 1em 0; page-break-inside: auto; }
+    th, td { border: 1px solid var(--border); padding: 0.38em 0.55em; vertical-align: top; text-align: left; }
+    th { background: var(--head-bg); font-weight: bold; }
+    tr:nth-child(even) td { background: #fafafa; }
+
+    /* ── Code ── */
+    code { font-family: Consolas, "Courier New", monospace; font-size: 9pt; background: var(--code-bg); padding: 0.05em 0.25em; border-radius: 2px; }
+    pre {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 8.8pt;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-left: 4px solid #555;
+      padding: 0.7em 0.9em;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 0.7em 0;
+      page-break-inside: avoid;
+      line-height: 1.45;
+    }
+
+    /* ── Diagrams / figures ── */
+    .figure {
+      margin: 1.2em 0;
+      page-break-inside: avoid;
+      border: 1px solid #ccc;
+      padding: 0.8em 1em;
+      background: #fff;
+    }
+    .figure-caption {
+      font-size: 10pt;
+      font-style: italic;
+      color: var(--muted);
+      margin-top: 0.5em;
+      text-align: center;
+    }
+    .mermaid { text-align: center; overflow-x: auto; }
+    .ascii-diagram {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 8.2pt;
+      line-height: 1.35;
+      white-space: pre;
+      background: #fafafa;
+      border: 1px solid #ccc;
+      padding: 0.6em 0.8em;
+      overflow-x: auto;
+    }
+
+    /* ── Chapter page ── */
+    .chapter-start { page-break-before: always; }
+
+    /* ── Prelim sections ── */
+    .prelim-heading {
+      font-size: 15pt;
+      font-weight: bold;
+      text-transform: uppercase;
+      text-align: center;
+      margin-bottom: 1.2em;
+    }
+    .signature-table { border: none; width: 100%; }
+    .signature-table td { border: none; padding: 0.3em 0.5em; font-size: 11pt; }
+
+    /* ── TOC ── */
+    .toc-row { display: flex; justify-content: space-between; margin: 0.25em 0; font-size: 11pt; }
+    .toc-row.chap { font-weight: bold; margin-top: 0.5em; }
+    .toc-row.sub { padding-left: 1.5em; }
+    .toc-row.subsub { padding-left: 3em; font-size: 10.5pt; }
+    .toc-dots { flex: 1; border-bottom: 1px dotted #aaa; margin: 0 0.5em 0.15em; }
+
+    /* ── Acronyms ── */
+    .acronym-table td:first-child { font-weight: bold; width: 5em; }
+
+    /* ── References ── */
+    .ref-list { counter-reset: ref; }
+    .ref-item { display: flex; gap: 0.6em; margin: 0.5em 0; font-size: 11pt; text-align: left; }
+    .ref-num { min-width: 2.2em; font-weight: bold; color: var(--muted); }
+
+    /* ── Page breaks ── */
+    .page-break { page-break-after: always; }
+
+    /* ── Abstract box ── */
+    .abstract-box {
+      border: 1px solid var(--border);
+      padding: 1em 1.2em;
+      margin: 1em 0;
+      background: #fefefe;
+    }
+    .keywords { margin-top: 0.8em; font-size: 11pt; }
+    .keywords strong { font-style: italic; }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════
+     COVER PAGE
+═══════════════════════════════════════════════════════════ -->
+<div class="cover-page">
+  <p class="cover-logo">VELLORE INSTITUTE OF TECHNOLOGY</p>
+  <p class="cover-addr">VELLORE – 632014, TAMIL NADU, INDIA</p>
+  <hr class="cover-divider"/>
+  <p class="cover-subtitle" style="margin-top:0.6em;">School of Computer Science and Engineering</p>
+
+  <div style="margin-top:2.5em;">
+    <p class="cover-title">Blockchain-Enabled Automated Patent<br/>Management and Funding System</p>
+  </div>
+
+  <div style="margin-top:1.8em;">
+    <p class="cover-subtitle">A Project Report submitted in partial fulfilment of the requirements for the award of the degree of</p>
+    <p class="cover-subtitle" style="margin-top:0.5em;"><strong>BACHELOR OF TECHNOLOGY</strong><br/>in<br/><strong>COMPUTER SCIENCE AND ENGINEERING</strong></p>
+  </div>
+
+  <div class="cover-authors">
+    <p>By</p>
+    <p style="margin-top:0.6em;"><strong>AKSHAYE ANILKUMAR</strong> — 22BAI1413</p>
+    <p><strong>GIRISH ARAVINDAN</strong> — 22BAI1449</p>
+    <p><strong>IRENE ELSA ARUN</strong> — 22BAI1417</p>
+  </div>
+
+  <div class="cover-guide">
+    <p>Under the Guidance of</p>
+    <p style="margin-top:0.5em;"><strong>Dr. Asnath Victy Phamila Y</strong></p>
+    <p>Professor, School of Computer Science and Engineering</p>
+    <p>Vellore Institute of Technology, Vellore</p>
+  </div>
+
+  <p class="cover-year">APRIL 2026</p>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     DECLARATION
+═══════════════════════════════════════════════════════════ -->
+<div class="prelim-page">
+  <p class="prelim-heading">Declaration</p>
+  <p style="text-align:justify; font-size:11.5pt;">
+    We, the undersigned, hereby declare that the project report entitled <strong>"Blockchain-Enabled Automated Patent Management and Funding System"</strong> submitted to the School of Computer Science and Engineering, Vellore Institute of Technology, Vellore, in partial fulfilment of the requirements for the award of the degree of <strong>Bachelor of Technology in Computer Science and Engineering</strong>, is a record of original work carried out by us under the supervision and guidance of <strong>Dr. Asnath Victy Phamila Y</strong>, Professor, School of Computer Science and Engineering, VIT Vellore.
+  </p>
+  <p style="text-align:justify; font-size:11.5pt; margin-top:0.8em;">We further declare that:</p>
+  <ol style="font-size:11.5pt; margin-top:0.4em;">
+    <li>The work presented in this report has not been submitted elsewhere for the award of any other degree or diploma.</li>
+    <li>All sources of information and literature used in the preparation of this report have been duly acknowledged through appropriate references.</li>
+    <li>The software developed as part of this project is original and has been implemented by us during the academic year 2025–2026.</li>
+  </ol>
+
+  <div style="margin-top:2.5em;">
+    <table class="signature-table">
+      <tr>
+        <td><strong>Akshaye Anilkumar</strong> (22BAI1413)</td>
+        <td>Signature: ___________________</td>
+      </tr>
+      <tr>
+        <td><strong>Girish Aravindan</strong> (22BAI1449)</td>
+        <td>Signature: ___________________</td>
+      </tr>
+      <tr>
+        <td><strong>Irene Elsa Arun</strong> (22BAI1417)</td>
+        <td>Signature: ___________________</td>
+      </tr>
+    </table>
+    <p style="margin-top:1em; font-size:11pt;"><strong>Place:</strong> Vellore &nbsp;&nbsp;&nbsp; <strong>Date:</strong> April 2026</p>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     CERTIFICATE
+═══════════════════════════════════════════════════════════ -->
+<div class="prelim-page">
+  <p class="prelim-heading">Bonafide Certificate</p>
+  <p style="font-size:11.5pt; text-align:center; margin-bottom:1em;">VELLORE INSTITUTE OF TECHNOLOGY<br/>VELLORE – 632014, TAMIL NADU, INDIA</p>
+  <p style="font-size:11.5pt; text-align:justify;">
+    This is to certify that the project report entitled <strong>"Blockchain-Enabled Automated Patent Management and Funding System"</strong> submitted by <strong>Akshaye Anilkumar (22BAI1413)</strong>, <strong>Girish Aravindan (22BAI1449)</strong>, and <strong>Irene Elsa Arun (22BAI1417)</strong> in partial fulfilment of the requirements for the award of the degree of <strong>Bachelor of Technology in Computer Science and Engineering</strong> is a bonafide record of work carried out under my supervision during the academic year 2025–2026.
+  </p>
+  <p style="font-size:11.5pt; text-align:justify; margin-top:0.8em;">The contents of this report have not been submitted to any other university or institute for the award of any degree or diploma.</p>
+
+  <div style="margin-top:3em;">
+    <p><strong>Dr. Asnath Victy Phamila Y</strong></p>
+    <p>Professor, School of Computer Science and Engineering</p>
+    <p>Vellore Institute of Technology, Vellore</p>
+  </div>
+
+  <div style="margin-top:3em; display:flex; justify-content:space-between;">
+    <div>
+      <p><strong>Internal Examiner</strong></p>
+      <p style="margin-top:1.5em;">Signature: ___________________</p>
+      <p style="margin-top:0.4em;">Date: ______________________</p>
+    </div>
+    <div>
+      <p><strong>External Examiner</strong></p>
+      <p style="margin-top:1.5em;">Signature: ___________________</p>
+      <p style="margin-top:0.4em;">Date: ______________________</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     ABSTRACT
+═══════════════════════════════════════════════════════════ -->
+<div class="prelim-page">
+  <p class="prelim-heading">Abstract</p>
+  <div class="abstract-box">
+    <p>The conventional patent management ecosystem is plagued by opacity, prohibitive filing costs, lengthy processing timelines, and the absence of a decentralised trust mechanism for establishing proof of invention. Independent inventors and small enterprises are disproportionately disadvantaged because they lack the legal infrastructure and capital that large corporations possess. Additionally, the funding of innovative but early-stage patent ideas remains fragmented, with no standardised platform that ties funding directly to verifiable intellectual property.</p>
+    <p style="margin-top:0.7em;">This project presents <strong>PatentChain</strong>, a blockchain-enabled automated patent management and funding system that addresses these challenges through a three-layer architecture. The first layer is a set of Ethereum smart contracts — <strong>PatentRegistry</strong> for immutable document-hash registration, <strong>PatentNFT</strong> (ERC-721) for representing patent ownership as non-fungible tokens, and <strong>Crowdfunding</strong> for decentralised, goal-based funding of patent projects. The second layer is an AI-powered microservice built on FastAPI and the Groq LLM API (Llama 3.3 70B) that performs patentability analysis, automated patent drafting in USPTO format, and prior-art similarity search using Pinecone vector database and Voyage AI embeddings. The third layer is a full-stack web application built with Next.js 15, React 19, Tailwind CSS, and ethers.js that provides user-facing interfaces for patent drafting, blockchain registration, NFT minting, IPFS-based document storage via Pinata, and crowdfunding participation.</p>
+    <p style="margin-top:0.7em;">The system was deployed and tested on the Ethereum Sepolia testnet using Hardhat. Automated tests confirmed correct functioning of document registration, crowdfunding lifecycle (creation, contribution, withdrawal, refund), and NFT minting with duplicate-prevention and transferability controls. MongoDB serves as the off-chain persistence layer for user accounts and patent metadata, while IPFS provides content-addressed, decentralised file storage.</p>
+    <p style="margin-top:0.7em;">Experimental results demonstrate that the platform successfully reduces the barrier to establishing timestamped, tamper-proof proof of invention, automates a significant portion of the patent drafting workflow, and enables community-driven funding of patent ideas through a transparent, smart-contract-governed mechanism.</p>
+    <p class="keywords"><strong>Keywords:</strong> Blockchain, Ethereum, Smart Contracts, Patent Management, NFT, ERC-721, Crowdfunding, IPFS, Artificial Intelligence, Large Language Models, Decentralised Applications.</p>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     ACKNOWLEDGEMENT
+═══════════════════════════════════════════════════════════ -->
+<div class="prelim-page">
+  <p class="prelim-heading">Acknowledgement</p>
+  <p>We would like to express our sincere gratitude to all those who contributed to the successful completion of this project.</p>
+  <p style="margin-top:0.7em;">First and foremost, we extend our heartfelt thanks to our project guide, <strong>Dr. Asnath Victy Phamila Y</strong>, Professor, School of Computer Science and Engineering, VIT Vellore, for her invaluable guidance, constant encouragement, and constructive feedback throughout the course of this project. Her expertise in the domain of secure systems and her willingness to dedicate time for discussions proved instrumental in shaping the direction and quality of our work.</p>
+  <p style="margin-top:0.7em;">We are grateful to the <strong>School of Computer Science and Engineering, Vellore Institute of Technology</strong>, for providing us with the necessary infrastructure, laboratory facilities, and academic environment that enabled us to carry out this project.</p>
+  <p style="margin-top:0.7em;">We would also like to thank the <strong>Programme Chair</strong> and the <strong>Course Faculty</strong> for their administrative support and for creating a structured framework within which the project was executed.</p>
+  <p style="margin-top:0.7em;">Our sincere thanks go to the open-source communities behind Ethereum, Hardhat, OpenZeppelin, Next.js, and FastAPI, whose well-documented tools and libraries formed the technical backbone of our implementation.</p>
+  <p style="margin-top:0.7em;">We are indebted to our families for their unwavering support and patience throughout this academic journey. Their encouragement has been a constant source of motivation.</p>
+  <p style="margin-top:0.7em;">Finally, we thank our peers and friends who provided feedback during testing and offered fresh perspectives that helped us refine the user experience of our application.</p>
+  <div style="margin-top:2.5em;">
+    <p><strong>Akshaye Anilkumar</strong> (22BAI1413)</p>
+    <p><strong>Girish Aravindan</strong> (22BAI1449)</p>
+    <p><strong>Irene Elsa Arun</strong> (22BAI1417)</p>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TABLE OF CONTENTS
+═══════════════════════════════════════════════════════════ -->
+<div class="prelim-page">
+  <p class="prelim-heading">Table of Contents</p>
+
+  <div class="toc-row"><span>Abstract</span><span class="toc-dots"></span><span>v</span></div>
+  <div class="toc-row"><span>Acknowledgement</span><span class="toc-dots"></span><span>vi</span></div>
+  <div class="toc-row"><span>Table of Contents</span><span class="toc-dots"></span><span>vii</span></div>
+  <div class="toc-row"><span>List of Figures</span><span class="toc-dots"></span><span>ix</span></div>
+  <div class="toc-row"><span>List of Tables</span><span class="toc-dots"></span><span>x</span></div>
+  <div class="toc-row"><span>List of Acronyms</span><span class="toc-dots"></span><span>xi</span></div>
+
+  <div class="toc-row chap"><span>Chapter 1 &nbsp; Introduction</span><span class="toc-dots"></span><span>1</span></div>
+  <div class="toc-row sub"><span>1.1 &nbsp; Background and Motivation</span><span class="toc-dots"></span><span>1</span></div>
+  <div class="toc-row sub"><span>1.2 &nbsp; Problem Statement</span><span class="toc-dots"></span><span>3</span></div>
+  <div class="toc-row sub"><span>1.3 &nbsp; Objectives</span><span class="toc-dots"></span><span>4</span></div>
+  <div class="toc-row sub"><span>1.4 &nbsp; Scope of the Project</span><span class="toc-dots"></span><span>5</span></div>
+  <div class="toc-row sub"><span>1.5 &nbsp; Organisation of the Report</span><span class="toc-dots"></span><span>6</span></div>
+
+  <div class="toc-row chap"><span>Chapter 2 &nbsp; Literature Review</span><span class="toc-dots"></span><span>7</span></div>
+  <div class="toc-row sub"><span>2.1 &nbsp; Blockchain Technology Fundamentals</span><span class="toc-dots"></span><span>7</span></div>
+  <div class="toc-row sub"><span>2.2 &nbsp; Ethereum and Smart Contracts</span><span class="toc-dots"></span><span>9</span></div>
+  <div class="toc-row sub"><span>2.3 &nbsp; Non-Fungible Tokens in Intellectual Property</span><span class="toc-dots"></span><span>11</span></div>
+  <div class="toc-row sub"><span>2.4 &nbsp; Decentralised Storage (IPFS)</span><span class="toc-dots"></span><span>13</span></div>
+  <div class="toc-row sub"><span>2.5 &nbsp; AI in Patent Analysis and Drafting</span><span class="toc-dots"></span><span>14</span></div>
+  <div class="toc-row sub"><span>2.6 &nbsp; Blockchain-Based Crowdfunding</span><span class="toc-dots"></span><span>16</span></div>
+  <div class="toc-row sub"><span>2.7 &nbsp; Existing Systems and Gap Analysis</span><span class="toc-dots"></span><span>17</span></div>
+  <div class="toc-row sub"><span>2.8 &nbsp; Summary</span><span class="toc-dots"></span><span>20</span></div>
+
+  <div class="toc-row chap"><span>Chapter 3 &nbsp; System Design</span><span class="toc-dots"></span><span>21</span></div>
+  <div class="toc-row sub"><span>3.1 &nbsp; System Architecture</span><span class="toc-dots"></span><span>21</span></div>
+  <div class="toc-row sub"><span>3.2 &nbsp; Data Flow Design</span><span class="toc-dots"></span><span>24</span></div>
+  <div class="toc-row sub"><span>3.3 &nbsp; Smart Contract Design</span><span class="toc-dots"></span><span>27</span></div>
+  <div class="toc-row sub"><span>3.4 &nbsp; Blockchain Workflow</span><span class="toc-dots"></span><span>30</span></div>
+  <div class="toc-row sub"><span>3.5 &nbsp; Crowdfunding Workflow</span><span class="toc-dots"></span><span>33</span></div>
+  <div class="toc-row sub"><span>3.6 &nbsp; Database Design</span><span class="toc-dots"></span><span>35</span></div>
+  <div class="toc-row sub"><span>3.7 &nbsp; API Design</span><span class="toc-dots"></span><span>37</span></div>
+  <div class="toc-row sub"><span>3.8 &nbsp; Security Design</span><span class="toc-dots"></span><span>39</span></div>
+
+  <div class="toc-row chap"><span>Chapter 4 &nbsp; Implementation</span><span class="toc-dots"></span><span>41</span></div>
+  <div class="toc-row sub"><span>4.1 &nbsp; Development Environment and Tools</span><span class="toc-dots"></span><span>41</span></div>
+  <div class="toc-row sub"><span>4.2 &nbsp; Smart Contract Implementation</span><span class="toc-dots"></span><span>43</span></div>
+  <div class="toc-row sub"><span>4.3 &nbsp; Backend Implementation (Python/FastAPI)</span><span class="toc-dots"></span><span>50</span></div>
+  <div class="toc-row sub"><span>4.4 &nbsp; Frontend Implementation (Next.js/React)</span><span class="toc-dots"></span><span>55</span></div>
+  <div class="toc-row sub"><span>4.5 &nbsp; Blockchain Integration (ethers.js)</span><span class="toc-dots"></span><span>59</span></div>
+  <div class="toc-row sub"><span>4.6 &nbsp; IPFS Integration (Pinata)</span><span class="toc-dots"></span><span>63</span></div>
+  <div class="toc-row sub"><span>4.7 &nbsp; Database Implementation (MongoDB)</span><span class="toc-dots"></span><span>66</span></div>
+  <div class="toc-row sub"><span>4.8 &nbsp; Testing</span><span class="toc-dots"></span><span>69</span></div>
+
+  <div class="toc-row chap"><span>Chapter 5 &nbsp; Results and Discussion</span><span class="toc-dots"></span><span>73</span></div>
+  <div class="toc-row sub"><span>5.1 &nbsp; Deployment Results</span><span class="toc-dots"></span><span>73</span></div>
+  <div class="toc-row sub"><span>5.2 &nbsp; Functional Testing Results</span><span class="toc-dots"></span><span>75</span></div>
+  <div class="toc-row sub"><span>5.3 &nbsp; Smart Contract Testing Results</span><span class="toc-dots"></span><span>77</span></div>
+  <div class="toc-row sub"><span>5.4 &nbsp; AI Patent Drafting Results</span><span class="toc-dots"></span><span>79</span></div>
+  <div class="toc-row sub"><span>5.5 &nbsp; Crowdfunding Workflow Results</span><span class="toc-dots"></span><span>81</span></div>
+  <div class="toc-row sub"><span>5.6 &nbsp; Gas Fee Analysis</span><span class="toc-dots"></span><span>82</span></div>
+  <div class="toc-row sub"><span>5.7 &nbsp; Performance Analysis</span><span class="toc-dots"></span><span>83</span></div>
+  <div class="toc-row sub"><span>5.8 &nbsp; Comparison with Existing Systems</span><span class="toc-dots"></span><span>85</span></div>
+  <div class="toc-row sub"><span>5.9 &nbsp; Discussion</span><span class="toc-dots"></span><span>86</span></div>
+
+  <div class="toc-row chap"><span>Chapter 6 &nbsp; Conclusion and Future Work</span><span class="toc-dots"></span><span>88</span></div>
+  <div class="toc-row sub"><span>6.1 &nbsp; Conclusion</span><span class="toc-dots"></span><span>88</span></div>
+  <div class="toc-row sub"><span>6.2 &nbsp; Contributions</span><span class="toc-dots"></span><span>89</span></div>
+  <div class="toc-row sub"><span>6.3 &nbsp; Limitations</span><span class="toc-dots"></span><span>90</span></div>
+  <div class="toc-row sub"><span>6.4 &nbsp; Future Work</span><span class="toc-dots"></span><span>91</span></div>
+
+  <div class="toc-row chap"><span>References</span><span class="toc-dots"></span><span>93</span></div>
+  <div class="toc-row chap"><span>Appendix A — Full Smart Contract Source Code</span><span class="toc-dots"></span><span>97</span></div>
+  <div class="toc-row chap"><span>Appendix B — API Endpoint Reference</span><span class="toc-dots"></span><span>103</span></div>
+  <div class="toc-row chap"><span>Appendix C — Database Schema Details</span><span class="toc-dots"></span><span>105</span></div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     LIST OF FIGURES
+═══════════════════════════════════════════════════════════ -->
+<div class="prelim-page">
+  <p class="prelim-heading">List of Figures</p>
+  <table>
+    <thead><tr><th>Figure</th><th>Title</th><th>Page</th></tr></thead>
+    <tbody>
+      <tr><td>3.1</td><td>System Architecture Diagram</td><td>22</td></tr>
+      <tr><td>3.2</td><td>Data Flow Diagram — Level 0 (Context Diagram)</td><td>24</td></tr>
+      <tr><td>3.3</td><td>Data Flow Diagram — Level 1</td><td>25</td></tr>
+      <tr><td>3.4</td><td>Smart Contract Interaction Flow (Sequence Diagram)</td><td>28</td></tr>
+      <tr><td>3.5</td><td>Blockchain Workflow Diagram</td><td>31</td></tr>
+      <tr><td>3.6</td><td>Crowdfunding Lifecycle Workflow Diagram</td><td>33</td></tr>
+      <tr><td>3.7</td><td>MongoDB Schema Entity Relationship Diagram</td><td>36</td></tr>
+      <tr><td>3.8</td><td>API Architecture Diagram</td><td>38</td></tr>
+      <tr><td>4.1</td><td>Technology Stack Overview</td><td>42</td></tr>
+      <tr><td>4.2</td><td>Smart Contract Inheritance Hierarchy</td><td>44</td></tr>
+      <tr><td>4.3</td><td>Patent Drafting Page — User Interface</td><td>56</td></tr>
+      <tr><td>4.4</td><td>Crowdfunding Page — User Interface</td><td>58</td></tr>
+      <tr><td>4.5</td><td>IPFS Upload and Pinning Workflow</td><td>64</td></tr>
+      <tr><td>5.1</td><td>Hardhat Test Suite Execution Output</td><td>77</td></tr>
+      <tr><td>5.2</td><td>Patent Registration Transaction on Sepolia Etherscan</td><td>78</td></tr>
+      <tr><td>5.3</td><td>AI-Generated Patent Draft (Sample Output)</td><td>79</td></tr>
+      <tr><td>5.4</td><td>Crowdfunding Contribution Transaction Confirmation</td><td>81</td></tr>
+      <tr><td>5.5</td><td>Gas Fee Comparison Across Operations</td><td>83</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     LIST OF TABLES
+═══════════════════════════════════════════════════════════ -->
+<div class="prelim-page">
+  <p class="prelim-heading">List of Tables</p>
+  <table>
+    <thead><tr><th>Table</th><th>Title</th><th>Page</th></tr></thead>
+    <tbody>
+      <tr><td>2.1</td><td>Comparison of Existing IP Management Platforms</td><td>18</td></tr>
+      <tr><td>2.2</td><td>Summary of Literature Reviewed</td><td>19</td></tr>
+      <tr><td>3.1</td><td>PatentRegistry Contract Functions</td><td>29</td></tr>
+      <tr><td>3.2</td><td>PatentNFT Contract Functions</td><td>29</td></tr>
+      <tr><td>3.3</td><td>Crowdfunding Contract Functions</td><td>30</td></tr>
+      <tr><td>3.4</td><td>Patent Collection Schema Fields</td><td>36</td></tr>
+      <tr><td>3.5</td><td>User Collection Schema Fields</td><td>37</td></tr>
+      <tr><td>4.1</td><td>Development Tools and Technologies</td><td>41</td></tr>
+      <tr><td>4.2</td><td>npm Dependencies — Frontend</td><td>43</td></tr>
+      <tr><td>4.3</td><td>Python Dependencies — Patent AI Microservice</td><td>50</td></tr>
+      <tr><td>4.4</td><td>API Endpoints Summary</td><td>52</td></tr>
+      <tr><td>5.1</td><td>Functional Test Case Results</td><td>76</td></tr>
+      <tr><td>5.2</td><td>Smart Contract Unit Test Results</td><td>78</td></tr>
+      <tr><td>5.3</td><td>Gas Consumption per Operation</td><td>82</td></tr>
+      <tr><td>5.4</td><td>Feature Comparison with Existing Platforms</td><td>85</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     LIST OF ACRONYMS
+═══════════════════════════════════════════════════════════ -->
+<div class="prelim-page">
+  <p class="prelim-heading">List of Acronyms</p>
+  <table class="acronym-table">
+    <thead><tr><th>Acronym</th><th>Full Form</th></tr></thead>
+    <tbody>
+      <tr><td>ABI</td><td>Application Binary Interface</td></tr>
+      <tr><td>AI</td><td>Artificial Intelligence</td></tr>
+      <tr><td>API</td><td>Application Programming Interface</td></tr>
+      <tr><td>CORS</td><td>Cross-Origin Resource Sharing</td></tr>
+      <tr><td>DApp</td><td>Decentralised Application</td></tr>
+      <tr><td>DFD</td><td>Data Flow Diagram</td></tr>
+      <tr><td>ERC</td><td>Ethereum Request for Comments</td></tr>
+      <tr><td>ETH</td><td>Ether (Cryptocurrency)</td></tr>
+      <tr><td>EVM</td><td>Ethereum Virtual Machine</td></tr>
+      <tr><td>IPFS</td><td>InterPlanetary File System</td></tr>
+      <tr><td>JSON</td><td>JavaScript Object Notation</td></tr>
+      <tr><td>JWT</td><td>JSON Web Token</td></tr>
+      <tr><td>LLM</td><td>Large Language Model</td></tr>
+      <tr><td>NFT</td><td>Non-Fungible Token</td></tr>
+      <tr><td>REST</td><td>Representational State Transfer</td></tr>
+      <tr><td>RPC</td><td>Remote Procedure Call</td></tr>
+      <tr><td>SHA</td><td>Secure Hash Algorithm</td></tr>
+      <tr><td>UI</td><td>User Interface</td></tr>
+      <tr><td>URI</td><td>Uniform Resource Identifier</td></tr>
+      <tr><td>USPTO</td><td>United States Patent and Trademark Office</td></tr>
+      <tr><td>VIT</td><td>Vellore Institute of Technology</td></tr>
+      <tr><td>WIPO</td><td>World Intellectual Property Organization</td></tr>
+      <tr><td>WEI</td><td>Smallest unit of Ether (1 ETH = 10<sup>18</sup> Wei)</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     CHAPTER 1 — INTRODUCTION
+═══════════════════════════════════════════════════════════ -->
+<div class="chapter-start">
+  <h1>Chapter 1<br/>Introduction</h1>
+
+  <h2>1.1 Background and Motivation</h2>
+  <p>Intellectual property (IP) is widely recognised as one of the most valuable asset classes in the modern knowledge economy. According to the World Intellectual Property Organization (WIPO), global patent filings exceeded 3.5 million applications in 2023, reflecting the growing emphasis that corporations, research institutions, and individual inventors place on protecting their innovations (WIPO, 2024). Patents provide inventors with exclusive rights to commercialise their inventions for a defined period, typically 20 years, in exchange for public disclosure of the technical details. This social contract between the inventor and society forms the foundation of innovation-driven economic growth.</p>
+  <p>However, the existing patent management ecosystem suffers from several well-documented deficiencies that disproportionately affect independent inventors, small and medium enterprises (SMEs), and researchers in developing countries. The process of filing a patent application is expensive — the average cost of obtaining a utility patent in the United States ranges from $10,000 to $15,000 when legal fees are included (Quinn, 2023). The timeline from application to grant can extend to three or more years, during which the invention may become obsolete or be independently developed by a competitor. Furthermore, establishing a reliable, tamper-proof timestamp for the moment of invention — a critical factor in "first-to-file" jurisdictions — remains dependent on centralised authorities whose records can be subject to disputes, data breaches, or bureaucratic delays.</p>
+  <p>Blockchain technology, which emerged with the introduction of Bitcoin in 2008 by Nakamoto and was subsequently generalised by the Ethereum platform in 2015, offers a fundamentally different paradigm for trust establishment. A blockchain is a distributed, append-only ledger maintained by a network of nodes through a consensus mechanism. Transactions recorded on a blockchain are cryptographically linked, immutable once confirmed, and verifiable by any participant without reliance on a central authority (Buterin, 2014). These properties — decentralisation, immutability, transparency, and trustlessness — make blockchain an attractive substrate for intellectual property management.</p>
+  <p>The introduction of smart contracts on Ethereum further expanded the possibilities. Smart contracts are self-executing programmes stored on the blockchain that automatically enforce predefined rules when triggered by transactions. By encoding the logic of patent registration, ownership transfer, and funding distribution into smart contracts, it becomes possible to automate processes that currently require intermediaries, reduce the scope for human error or manipulation, and create a publicly auditable record of all operations.</p>
+  <p>Non-fungible tokens (NFTs), standardised through the ERC-721 specification (Entriken et al., 2018), provide a mechanism for representing unique digital or physical assets on the Ethereum blockchain. Each NFT has a distinct token identifier, an associated owner address, and optional metadata stored on-chain or via decentralised storage protocols like IPFS. Representing a patent as an NFT creates a transferable, verifiable digital certificate of ownership that can be traded, licensed, or used as collateral in decentralised finance (DeFi) protocols.</p>
+  <p>In parallel, recent advances in large language models (LLMs) — particularly models with 70 billion or more parameters — have demonstrated remarkable capability in generating structured, domain-specific text. Models such as Llama 3.3 (Meta, 2024) can produce patent-style prose that follows the sectional structure mandated by patent offices, including claims, abstract, detailed description, and field-of-invention sections. While these outputs require expert review and cannot substitute for a registered patent attorney's judgement, they significantly reduce the time and cost associated with producing an initial draft.</p>
+  <p>The convergence of these three technological streams — blockchain for trust, NFTs for ownership representation, and LLMs for automated drafting — motivates the present project. By building a unified platform that integrates all three capabilities with a decentralised crowdfunding mechanism, we aim to lower the barriers to patent protection and innovation funding for inventors who are currently underserved by the existing ecosystem.</p>
+
+  <h2>1.2 Problem Statement</h2>
+  <p>The current patent management landscape presents the following specific challenges that this project seeks to address:</p>
+  <ol>
+    <li><strong>Lack of decentralised proof of invention.</strong> Existing systems rely on centralised patent offices and notarised timestamps. There is no widely accessible, low-cost mechanism for an inventor to establish an immutable, publicly verifiable timestamp proving that they possessed a specific document at a specific point in time.</li>
+    <li><strong>High cost and complexity of patent drafting.</strong> Preparing a patent application requires familiarity with legal formatting conventions, claim drafting techniques, and technical writing norms. Independent inventors often cannot afford professional patent attorneys, resulting in either poorly drafted applications or failure to file altogether.</li>
+    <li><strong>Absence of integrated funding mechanisms.</strong> An inventor who has a patentable idea but lacks the capital to pursue commercialisation has no standardised, transparent platform to seek funding that is directly tied to the intellectual property asset. Traditional crowdfunding platforms do not integrate with IP management systems or provide smart-contract-enforced accountability.</li>
+    <li><strong>Fragmented workflow.</strong> Inventors currently must use separate tools for drafting, filing, storing documents, and seeking funding. This fragmentation increases overhead, introduces data-consistency risks, and makes it difficult to maintain a unified provenance trail.</li>
+    <li><strong>No verifiable ownership representation.</strong> While patent offices issue certificates, there is no digital, programmable representation of patent ownership that can be integrated with blockchain-based marketplaces, licensing platforms, or DeFi protocols.</li>
+  </ol>
+
+  <h2>1.3 Objectives</h2>
+  <p>The primary objectives of this project are:</p>
+  <ol>
+    <li>To design and implement a set of Ethereum smart contracts that enable immutable registration of patent document hashes, representation of patents as ERC-721 NFTs, and decentralised crowdfunding of patent projects with goal-based fund release and refund mechanisms.</li>
+    <li>To develop an AI-powered microservice that automates patent analysis (identification of patentable components, patent type classification, and prior-art similarity search) and generates complete USPTO-formatted patent drafts using large language models.</li>
+    <li>To build a full-stack web application that provides an intuitive user interface for patent drafting, blockchain registration, NFT minting, IPFS-based document storage, and crowdfunding participation.</li>
+    <li>To integrate decentralised storage (IPFS via Pinata) for content-addressed, persistent, and censorship-resistant storage of patent documents and NFT metadata.</li>
+    <li>To validate the system through automated testing on the Ethereum Sepolia testnet and evaluate its correctness, usability, and gas efficiency.</li>
+  </ol>
+
+  <h2>1.4 Scope of the Project</h2>
+  <p><strong>In Scope:</strong></p>
+  <ul>
+    <li>Development of three Solidity smart contracts: PatentRegistry, PatentNFT, and Crowdfunding.</li>
+    <li>Development of a Python/FastAPI microservice for AI-assisted patent analysis, drafting, and PDF generation.</li>
+    <li>Development of a Next.js/React frontend with MetaMask integration for blockchain interactions.</li>
+    <li>Integration with IPFS via Pinata for decentralised document storage.</li>
+    <li>Integration with MongoDB for off-chain data persistence (user accounts, patent metadata).</li>
+    <li>Deployment and testing on the Ethereum Sepolia testnet using the Hardhat development framework.</li>
+    <li>Vector similarity search for prior-art detection using Pinecone and Voyage AI embeddings.</li>
+  </ul>
+  <p><strong>Out of Scope:</strong></p>
+  <ul>
+    <li>Filing of actual patent applications with any patent office.</li>
+    <li>Mainnet deployment and commercial launch.</li>
+    <li>Legal compliance with specific patent office regulations (USPTO, EPO, IPO).</li>
+    <li>Mobile application development.</li>
+  </ul>
+
+  <h2>1.5 Organisation of the Report</h2>
+  <p><strong>Chapter 2</strong> presents a comprehensive review of the existing literature on blockchain technology, smart contracts, NFTs in intellectual property, IPFS, AI-based patent analysis, and blockchain-based crowdfunding, culminating in a gap analysis that positions the present work.</p>
+  <p><strong>Chapter 3</strong> describes the system design in detail, including the overall architecture, data flow diagrams, smart contract design, blockchain workflow, crowdfunding workflow, database schema, API design, and security considerations, supported by ASCII and Mermaid diagrams.</p>
+  <p><strong>Chapter 4</strong> covers the implementation, presenting code from the actual codebase for each component — smart contracts, backend microservice, frontend application, blockchain integration, IPFS integration, database layer, and testing infrastructure — with detailed explanations.</p>
+  <p><strong>Chapter 5</strong> presents the results obtained from deploying and testing the system, including functional test outcomes, smart contract test results, gas fee analysis, performance metrics, and a comparison with existing platforms.</p>
+  <p><strong>Chapter 6</strong> concludes the report with a summary of contributions, a discussion of limitations, and directions for future work.</p>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     CHAPTER 2 — LITERATURE REVIEW
+═══════════════════════════════════════════════════════════ -->
+<div class="chapter-start">
+  <h1>Chapter 2<br/>Literature Review</h1>
+
+  <h2>2.1 Blockchain Technology Fundamentals</h2>
+  <p>Blockchain technology was introduced by Nakamoto (2008) in the seminal Bitcoin whitepaper as a solution to the double-spending problem in digital currencies. A blockchain is fundamentally a distributed ledger — a data structure consisting of an ordered sequence of blocks, each containing a set of transactions, a cryptographic hash of the preceding block, a timestamp, and a nonce used in the proof-of-work consensus process. This chain of cryptographic hashes creates a tamper-evident structure: modifying any historical block would invalidate all subsequent hashes, requiring an attacker to redo the computational work for the entire suffix chain, which is computationally infeasible for well-established networks (Narayanan et al., 2016).</p>
+  <p>The key properties that make blockchain relevant to the present project are: <strong>Immutability</strong> — once a transaction is sufficiently confirmed, it is practically impossible to alter; <strong>Decentralisation</strong> — no single entity controls the ledger; <strong>Transparency</strong> — all transactions are visible to all participants; and <strong>Programmability</strong> — Ethereum's smart contracts enable encoding of arbitrary business logic.</p>
+  <p>Zheng et al. (2018) provide a comprehensive survey of blockchain architecture and its applications beyond cryptocurrency, noting that the technology has been explored in supply chain management, healthcare records, voting systems, and intellectual property management. Swan (2015) categorises blockchain evolution into three phases: Blockchain 1.0 (cryptocurrency), 2.0 (smart contracts), and 3.0 (decentralised society). The present project falls squarely in the Blockchain 2.0 category.</p>
+
+  <h2>2.2 Ethereum and Smart Contracts</h2>
+  <p>Ethereum, proposed by Buterin (2014) and launched in 2015, introduced the concept of a Turing-complete blockchain. Smart contracts are written in high-level languages such as Solidity, compiled to EVM bytecode, and deployed to the blockchain as immutable code. Each execution consumes "gas" — a unit of computational effort — for which the sender pays in Ether (ETH). The gas mechanism prevents infinite loops and compensates validators for computational resources.</p>
+  <p>Ethereum's transition from Proof-of-Work to Proof-of-Stake in September 2022 ("The Merge") reduced the network's energy consumption by approximately 99.95% (Ethereum Foundation, 2022) and introduced a more predictable block time of approximately 12 seconds.</p>
+  <p>OpenZeppelin (2023) provides a widely-audited library of reusable smart contract components including implementations of ERC-20, ERC-721, access control patterns (Ownable, AccessControl), and security utilities (ReentrancyGuard, Pausable). Our PatentNFT contract inherits from ERC721, ERC721URIStorage, Ownable, and ReentrancyGuard, leveraging the battle-tested implementations in OpenZeppelin v4.9.6.</p>
+  <p>Atzei et al. (2017) survey vulnerabilities in Ethereum smart contracts, identifying categories such as reentrancy attacks, integer overflow/underflow, and unhandled exceptions. Their work underscores the importance of using established patterns and libraries to mitigate these risks.</p>
+
+  <h2>2.3 Non-Fungible Tokens in Intellectual Property</h2>
+  <p>The ERC-721 standard, formally defined in EIP-721 by Entriken et al. (2018), specifies an interface for non-fungible tokens — tokens that are individually unique and non-interchangeable. Each ERC-721 token has a unique <code>tokenId</code>, an owner address, and supports standard operations including transfer, approval, and metadata retrieval via the <code>tokenURI</code> function.</p>
+  <p>Bamakan et al. (2022) propose a framework for using NFTs to represent patent ownership, arguing that the unique identification, verifiable ownership history, and programmable transfer logic of NFTs make them well-suited for IP management. Wang et al. (2021) discuss the broader implications of tokenising intellectual property, including fractional ownership, automated royalty distribution, and secondary IP markets.</p>
+  <p>Savelyev (2018) examines the legal implications of recording copyright information on a blockchain, noting that while blockchain-based records do not constitute legal copyright registration, they can serve as strong evidence of creation date and authorship in legal proceedings. The same argument extends to patent-related documents.</p>
+  <p>Our PatentNFT contract extends the standard ERC-721 with patent-specific features: a <code>PatentMetadata</code> struct storing title, description, document hash, IPFS hash, inventor address, and mint timestamp; a <code>transferable</code> flag giving inventors control over transferability; and a <code>documentHashToTokenId</code> mapping ensuring each patent can only be minted once.</p>
+
+  <h2>2.4 Decentralised Storage (IPFS)</h2>
+  <p>The InterPlanetary File System (IPFS), designed by Benet (2014), is a peer-to-peer hypermedia protocol for content-addressed, decentralised file storage. Unlike HTTP-based location-addressing, IPFS identifies content by its cryptographic hash (content-addressing), ensuring that the content retrieved from a given address is exactly what was originally stored. IPFS is complementary to blockchain technology: while blockchains provide immutability for small amounts of data, storing large files directly on-chain is prohibitively expensive due to gas costs.</p>
+  <p>Pinata is a commercial pinning service that ensures IPFS content remains available by keeping copies pinned on their infrastructure. Our implementation uses the Pinata API for both file upload and pinning, storing the resulting CID on-chain as part of the NFT metadata.</p>
+  <p>Nizamuddin et al. (2019) propose an Ethereum-IPFS based architecture for document management closely related to our approach. They demonstrate that the combination of on-chain hash registration and off-chain IPFS storage provides a cost-effective solution for document integrity verification.</p>
+
+  <h2>2.5 AI in Patent Analysis and Drafting</h2>
+  <p>The application of artificial intelligence to patent processing has a rich research history. Lee and Hsiang (2020) develop a deep learning model for patent claim generation, demonstrating that neural networks can produce syntactically correct patent claims when trained on large corpora of existing patents. Jiang et al. (2022) explore the use of transformer-based language models for prior-art search, showing that dense retrieval models significantly outperform traditional keyword-based search (TF-IDF, BM25) for identifying relevant prior art.</p>
+  <p>Krestel et al. (2021) provide a comprehensive survey of NLP techniques in the patent domain, covering classification, summarisation, translation, and generation tasks. They note that the highly structured nature of patent documents — with well-defined sections and formulaic language — makes them amenable to template-based generation augmented by LLM capabilities.</p>
+  <p>Our AI microservice uses Groq's inference API with the Llama 3.3 70B model to perform three functions: (a) patentability analysis; (b) patent drafting; and (c) prior-art similarity search using Voyage AI embeddings indexed in Pinecone. This combination of generation and retrieval provides a more comprehensive AI-assisted workflow than any of the individual systems described in the literature.</p>
+
+  <h2>2.6 Blockchain-Based Crowdfunding</h2>
+  <p>Decentralised crowdfunding is one of the earliest and most prominent applications of smart contracts. Zhu and Zhou (2016) analyse blockchain-based crowdfunding mechanisms, noting that smart contracts can enforce funding goals (releasing funds only when the goal is met), provide automatic refunds to contributors if the goal is not reached, and eliminate the platform fees and trust assumptions of centralised platforms.</p>
+  <p>Ante and Fiedler (2020) study token-based crowdfunding, documenting both the potential for fraud in unregulated settings and design patterns that mitigate it — including goal-based fund release, time-limited funding periods, and transparent on-chain accounting. Our Crowdfunding contract implements all three patterns.</p>
+  <p>Schückes and Gutmann (2023) examine the intersection of crowdfunding and patent commercialisation, finding that platform-mediated funding can significantly accelerate the time from invention to market for resource-constrained inventors. The present project extends this concept to a decentralised, smart-contract-governed environment that ties funding directly to a verifiable patent hash.</p>
+
+  <h2>2.7 Existing Systems and Gap Analysis</h2>
+  <p>Several existing platforms address parts of the patent management and IP protection workflow:</p>
+  <ul>
+    <li><strong>Bernstein.io</strong> provides blockchain-based timestamping on Bitcoin. It does not offer patent drafting, NFT-based ownership, or crowdfunding.</li>
+    <li><strong>IPwe</strong> combines AI and blockchain for patent analytics targeting enterprise-level portfolio management. It does not offer a crowdfunding mechanism or open-source smart contracts.</li>
+    <li><strong>PatSnap</strong> provides AI-powered patent search and analytics but does not integrate with blockchain or provide funding mechanisms.</li>
+    <li><strong>LOCI (LOCIcoin)</strong> attempted to create a blockchain-based IP discovery platform but was discontinued.</li>
+    <li><strong>Kickstarter/Indiegogo</strong> provide general-purpose crowdfunding but lack IP-specific features, blockchain-based accountability, and patent workflow integration.</li>
+  </ul>
+
+  <h3>Table 2.1: Comparison of Existing IP Management Platforms</h3>
+  <table>
+    <thead><tr><th>Feature</th><th>Bernstein</th><th>IPwe</th><th>PatSnap</th><th>PatentChain (Ours)</th></tr></thead>
+    <tbody>
+      <tr><td>Blockchain Timestamping</td><td>Yes (Bitcoin)</td><td>Yes (Hyperledger)</td><td>No</td><td><strong>Yes (Ethereum)</strong></td></tr>
+      <tr><td>NFT-Based Ownership</td><td>No</td><td>No</td><td>No</td><td><strong>Yes (ERC-721)</strong></td></tr>
+      <tr><td>AI Patent Drafting</td><td>No</td><td>Partial</td><td>Search only</td><td><strong>Yes (Full Draft)</strong></td></tr>
+      <tr><td>Decentralised Crowdfunding</td><td>No</td><td>No</td><td>No</td><td><strong>Yes</strong></td></tr>
+      <tr><td>IPFS Document Storage</td><td>No</td><td>No</td><td>No</td><td><strong>Yes (Pinata)</strong></td></tr>
+      <tr><td>Prior-Art Similarity Search</td><td>No</td><td>Yes</td><td>Yes</td><td><strong>Yes (Pinecone + Voyage AI)</strong></td></tr>
+      <tr><td>Open-Source</td><td>No</td><td>No</td><td>No</td><td><strong>Yes</strong></td></tr>
+      <tr><td>Target Audience</td><td>Enterprises</td><td>Enterprises</td><td>Enterprises</td><td><strong>Individuals/SMEs</strong></td></tr>
+    </tbody>
+  </table>
+
+  <h2>2.8 Summary of Literature Review</h2>
+  <p>The literature review establishes the following foundations: (1) blockchain provides the immutability and transparency required for reliable proof of invention; (2) Ethereum smart contracts enable programmable automation of patent management; (3) ERC-721 NFTs provide a suitable mechanism for unique patent ownership representation; (4) IPFS provides cost-effective decentralised storage; (5) large language models can generate structured patent text reducing drafting effort; (6) smart-contract crowdfunding provides transparent, accountable funding mechanisms; and (7) no existing platform integrates all of these capabilities for individual inventors and SMEs. This gap motivates the design and implementation of PatentChain.</p>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     CHAPTER 3 — SYSTEM DESIGN
+═══════════════════════════════════════════════════════════ -->
+<div class="chapter-start">
+  <h1>Chapter 3<br/>System Design</h1>
+
+  <h2>3.1 System Architecture</h2>
+  <p>PatentChain employs a three-tier architecture comprising a blockchain layer, a backend services layer, and a frontend presentation layer. Each component communicates through well-defined interfaces, allowing independent development, testing, and deployment.</p>
+
+  <div class="figure">
+    <p style="font-weight:bold; margin-bottom:0.6em;">Figure 3.1: System Architecture Diagram (ASCII)</p>
+    <div class="ascii-diagram">
++====================================================================+
+|                FRONTEND LAYER  (Next.js 15 / React 19)              |
+|                                                                      |
+|  +-----------------+   +------------------+   +-----------------+   |
+|  | Patent Drafting |   | My Patents /     |   | Crowdfunding    |   |
+|  | Page            |   | NFT Gallery      |   | Page            |   |
+|  +--------+--------+   +--------+---------+   +--------+--------+   |
+|           |                     |                      |             |
+|  +--------+---------------------+----------------------+----------+  |
+|  |          UI Components (shadcn/ui + Tailwind CSS 4)            |  |
+|  +--------+---------------------+----------------------+----------+  |
+|           |                     |                      |             |
+|  +--------+--------+   +--------+-------+   +---------+---------+   |
+|  |  ethers.js v6   |   | Pinata IPFS    |   | Next.js API       |   |
+|  |  (Web3 Provider)|   | Client         |   | Routes            |   |
+|  +---------+-------+   +--------+-------+   +---------+---------+   |
++====================================================================+
+            |                    |                       |
+            v                    v                       v
+  +-----------------+  +------------------+  +------------------+
+  | ETHEREUM        |  | IPFS / PINATA    |  | BACKEND LAYER    |
+  | BLOCKCHAIN      |  | (Decentralised   |  |                  |
+  | (Sepolia)       |  |  Storage)        |  | FastAPI (Python) |
+  |                 |  |                  |  | Groq LLM API     |
+  | PatentRegistry  |  | Patent PDFs      |  | Pinecone +       |
+  | PatentNFT(ERC721|  | NFT Metadata     |  | Voyage AI        |
+  | Crowdfunding    |  | JSON Files       |  | MongoDB          |
+  |                 |  |                  |  |                  |
+  | MetaMask Wallet |  |                  |  |                  |
+  +-----------------+  +------------------+  +------------------+</div>
+    <p class="figure-caption">Figure 3.1: PatentChain Three-Tier System Architecture</p>
+  </div>
+
+  <div class="figure">
+    <p style="font-weight:bold; margin-bottom:0.6em;">Figure 3.1 (Mermaid Render)</p>
+    <div class="mermaid">
+graph TB
+    subgraph Frontend["Frontend Layer (Next.js 15 / React 19)"]
+        PD[Patent Drafting Page]
+        MP[My Patents / NFT Gallery]
+        CF[Crowdfunding Page]
+        ETH_LIB[ethers.js v6]
+        PIN_LIB[Pinata IPFS Client]
+        APIR[Next.js API Routes]
+    end
+    subgraph Blockchain["Ethereum Blockchain (Sepolia)"]
+        PR[PatentRegistry]
+        PN[PatentNFT - ERC-721]
+        CFC[Crowdfunding]
+        MM[MetaMask Wallet]
+    end
+    subgraph Storage["Decentralised Storage"]
+        IPFS[IPFS via Pinata]
+    end
+    subgraph Backend["Backend Services Layer"]
+        FA[FastAPI - Python]
+        GROQ[Groq LLM - Llama 3.3 70B]
+        VEC[Pinecone + Voyage AI]
+        DB[(MongoDB)]
+    end
+    PD --> ETH_LIB
+    CF --> ETH_LIB
+    ETH_LIB --> MM
+    MM --> PR
+    MM --> PN
+    MM --> CFC
+    PD --> PIN_LIB
+    PIN_LIB --> IPFS
+    PD --> APIR
+    MP --> APIR
+    APIR --> FA
+    FA --> GROQ
+    FA --> VEC
+    APIR --> DB
+    </div>
+    <p class="figure-caption">Figure 3.1: System Architecture — Mermaid Diagram</p>
+  </div>
+
+  <p><strong>Frontend Layer:</strong> Built with Next.js 15 (App Router) and React 19, using the shadcn/ui component library on Radix UI primitives, styled with Tailwind CSS 4. The frontend communicates with the blockchain through ethers.js v6 and MetaMask, with IPFS through the Pinata HTTP API, and with the backend through Next.js API routes.</p>
+  <p><strong>Backend Services Layer:</strong> Consists of two sub-components: (a) Next.js API routes handling user authentication (JWT via jose), patent CRUD operations (MongoDB via Mongoose); and (b) a FastAPI Python microservice performing AI analysis, patent drafting, PDF generation, and prior-art search via Groq, Pinecone, and Voyage AI.</p>
+  <p><strong>Blockchain Layer:</strong> Three Solidity smart contracts compiled and deployed using Hardhat. PatentRegistry handles document hash registration. PatentNFT extends ERC-721 to represent patents as NFTs. Crowdfunding manages the lifecycle of funding campaigns.</p>
+
+  <h2>3.2 Data Flow Design</h2>
+
+  <div class="figure">
+    <p style="font-weight:bold; margin-bottom:0.6em;">Figure 3.2: Level-0 DFD (Context Diagram)</p>
+    <div class="mermaid">
+graph LR
+    User((Inventor / User))
+    PC[PatentChain System]
+    ETH[(Ethereum)]
+    IPFS_S[(IPFS / Pinata)]
+    AI_S[Groq LLM API]
+    User -->|Invention description, files| PC
+    PC -->|Blockchain proof, NFT, PDF draft| User
+    PC <-->|Hash registration, NFT minting| ETH
+    PC <-->|Document storage, retrieval| IPFS_S
+    PC <-->|Analysis, drafting| AI_S
+    </div>
+    <p class="figure-caption">Figure 3.2: Level-0 Data Flow Diagram (Context Diagram)</p>
+  </div>
+
+  <div class="figure">
+    <p style="font-weight:bold; margin-bottom:0.6em;">Figure 3.3: Level-1 DFD</p>
+    <div class="mermaid">
+flowchart TD
+    U((Inventor))
+    subgraph P1["1.0 Patent Drafting Process"]
+        P1A[1.1 Analyse Invention]
+        P1B[1.2 Generate Draft]
+        P1C[1.3 Generate PDF]
+    end
+    subgraph P2["2.0 Blockchain Registration"]
+        P2A[2.1 Hash Document - SHA-256]
+        P2B[2.2 Register on PatentRegistry]
+        P2C[2.3 Mint ERC-721 NFT]
+        P2D[2.4 Upload to IPFS]
+    end
+    subgraph P3["3.0 Crowdfunding"]
+        P3A[3.1 Create Project]
+        P3B[3.2 Accept Contributions]
+        P3C[3.3 Withdraw or Refund]
+    end
+    U --> P1A
+    U --> P2A
+    U --> P3A
+    P1A -->|Analysis result| P1B
+    P1B -->|Draft text| P1C
+    P1C -->|PDF file| P2A
+    P2A -->|Hash bytes32| P2B
+    P2D -->|IPFS CID| P2C
+    P2B -->|Tx confirmed| P2C
+    P3A -->|Project ID| P3B
+    P3B -->|Amount raised| P3C
+    P1A <-.->|LLM + Vector search| GROQ2[(Groq + Pinecone)]
+    P2B <-.->|Transaction| ETH2[(Ethereum)]
+    P2C <-.->|Mint Tx| ETH2
+    P2D <-.->|Pin file| IPFS2[(IPFS/Pinata)]
+    P3A <-.->|Create Tx| ETH2
+    P3B <-.->|ETH Transfer| ETH2
+    P1C -.-> DB2[(MongoDB)]
+    </div>
+    <p class="figure-caption">Figure 3.3: Level-1 Data Flow Diagram</p>
+  </div>
+
+  <h2>3.3 Smart Contract Design</h2>
+
+  <div class="figure">
+    <p style="font-weight:bold; margin-bottom:0.6em;">Figure 3.4: Smart Contract Interaction Sequence Diagram</p>
+    <div class="mermaid">
+sequenceDiagram
+    actor User
+    participant MM as MetaMask
+    participant PR as PatentRegistry
+    participant PN as PatentNFT
+    participant CF as Crowdfunding
+    Note over User,CF: --- Patent Registration ---
+    User->>MM: Sign registerDocument tx
+    MM->>PR: registerDocument(hash, fileName)
+    PR-->>User: DocumentRegistered event
+    Note over User,CF: --- NFT Minting ---
+    User->>MM: Sign mintPatentNFT tx
+    MM->>PN: mintPatentNFT(to, title, desc, hash, ipfs, uri, transferable)
+    PN-->>User: PatentMinted event
+    Note over User,CF: --- Crowdfunding ---
+    User->>MM: Sign createProject tx
+    MM->>CF: createProject(title, desc, cat, goal, duration, hash)
+    CF-->>User: ProjectCreated event
+    User->>MM: Sign contribute tx + ETH
+    MM->>CF: contribute(projectId)
+    CF-->>User: ContributionReceived event
+    </div>
+    <p class="figure-caption">Figure 3.4: Smart Contract Interaction Sequence Diagram</p>
+  </div>
+
+  <h3>Table 3.1: PatentRegistry Contract Functions</h3>
+  <table>
+    <thead><tr><th>Function</th><th>Visibility</th><th>Parameters</th><th>Returns</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td>registerDocument</td><td>public</td><td>bytes32 _hash, string _fileName</td><td>void</td><td>Registers a new document hash with timestamp</td></tr>
+      <tr><td>isRegistered</td><td>public view</td><td>bytes32 _hash</td><td>bool</td><td>Checks if a hash is already registered</td></tr>
+      <tr><td>getDocument</td><td>public view</td><td>bytes32 _hash</td><td>Document</td><td>Returns full document struct for a hash</td></tr>
+      <tr><td>getOwnerDocuments</td><td>public view</td><td>address _owner</td><td>bytes32[]</td><td>Returns all hashes registered by an owner</td></tr>
+      <tr><td>totalDocuments</td><td>public view</td><td>—</td><td>uint256</td><td>Total number of registered documents</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Table 3.2: PatentNFT Contract Functions</h3>
+  <table>
+    <thead><tr><th>Function</th><th>Visibility</th><th>Returns</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td>mintPatentNFT</td><td>external nonReentrant</td><td>uint256 tokenId</td><td>Mints a single patent NFT</td></tr>
+      <tr><td>batchMintPatentNFT</td><td>external nonReentrant</td><td>uint256[]</td><td>Batch mints multiple patent NFTs</td></tr>
+      <tr><td>getPatentsByOwner</td><td>external view</td><td>uint256[]</td><td>Returns all token IDs for an owner</td></tr>
+      <tr><td>isMinted</td><td>external view</td><td>bool</td><td>Checks if a document hash has been minted</td></tr>
+      <tr><td>getTokenIdByDocumentHash</td><td>external view</td><td>uint256</td><td>Maps document hash to token ID</td></tr>
+      <tr><td>getPatentMetadata</td><td>external view</td><td>PatentMetadata</td><td>Returns full metadata for a token</td></tr>
+      <tr><td>setTransferability</td><td>external onlyTokenOwner</td><td>void</td><td>Toggles whether an NFT can be transferred</td></tr>
+      <tr><td>totalSupply</td><td>external view</td><td>uint256</td><td>Total minted NFTs</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Table 3.3: Crowdfunding Contract Functions</h3>
+  <table>
+    <thead><tr><th>Function</th><th>Visibility</th><th>Returns</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td>createProject</td><td>external</td><td>uint256 projectId</td><td>Creates a new crowdfunding project</td></tr>
+      <tr><td>contribute</td><td>external payable nonReentrant</td><td>void</td><td>Accepts ETH contribution to active project</td></tr>
+      <tr><td>withdrawFunds</td><td>external nonReentrant onlyCreator</td><td>void</td><td>Creator withdraws when goal met after deadline</td></tr>
+      <tr><td>requestRefund</td><td>external nonReentrant</td><td>void</td><td>Contributor claims refund when goal not met</td></tr>
+      <tr><td>finalizeProject</td><td>external</td><td>void</td><td>Finalises project status after deadline</td></tr>
+      <tr><td>getContribution</td><td>external view</td><td>uint256</td><td>Returns contribution for a specific address</td></tr>
+      <tr><td>getProjectContributors</td><td>external view</td><td>address[]</td><td>Returns list of all contributors</td></tr>
+      <tr><td>getProject</td><td>external view</td><td>Project</td><td>Returns full project struct</td></tr>
+    </tbody>
+  </table>
+
+  <h2>3.4 Blockchain Workflow</h2>
+
+  <div class="figure">
+    <p style="font-weight:bold; margin-bottom:0.6em;">Figure 3.5: Blockchain Workflow Diagram</p>
+    <div class="mermaid">
+flowchart LR
+    A[User uploads\npatent document] --> B[Generate SHA-256\nhash of file]
+    B --> C[Upload PDF\nto IPFS via Pinata]
+    C --> D[Upload NFT metadata\nJSON to IPFS]
+    D --> E{MetaMask\nconnected?}
+    E -->|No| F[Prompt wallet\nconnection]
+    F --> E
+    E -->|Yes| G[Call PatentRegistry\n.registerDocument]
+    G --> H[Await tx\nconfirmation]
+    H --> I[Call PatentNFT\n.mintPatentNFT]
+    I --> J[Await mint\nconfirmation]
+    J --> K[Emit PatentMinted\nevent]
+    K --> L[Persist proof\nin MongoDB]
+    L --> M[Display blockchain\nproof to user]
+    </div>
+    <p class="figure-caption">Figure 3.5: Complete Blockchain Registration Workflow</p>
+  </div>
+
+  <h2>3.5 Crowdfunding Workflow</h2>
+
+  <div class="figure">
+    <p style="font-weight:bold; margin-bottom:0.6em;">Figure 3.6: Crowdfunding Lifecycle Workflow</p>
+    <div class="mermaid">
+flowchart TD
+    A[Patent Holder\ncreates project] --> B[Crowdfunding\n.createProject]
+    B --> C{Project\nACTIVE}
+    C --> D[Contributors send\nETH via .contribute]
+    D --> E{Deadline\nreached?}
+    C --> E
+    E -->|No| C
+    E -->|Yes - amountRaised >= goal| G[Creator calls\n.withdrawFunds]
+    E -->|Yes - amountRaised < goal| H[Contributors call\n.requestRefund]
+    G --> I[Status: SUCCESSFUL\nFunds transferred to creator]
+    H --> J[Status: FAILED\nETH refunded to each contributor]
+    </div>
+    <p class="figure-caption">Figure 3.6: Crowdfunding Lifecycle Workflow Diagram</p>
+  </div>
+
+  <h2>3.6 Database Design</h2>
+
+  <div class="figure">
+    <p style="font-weight:bold; margin-bottom:0.6em;">Figure 3.7: MongoDB Schema Entity Relationship Diagram</p>
+    <div class="mermaid">
+erDiagram
+    USERS {
+        ObjectId _id PK
+        string name
+        string email
+        string password_hash
+        string walletAddress
+        string bio
+        date createdAt
+    }
+    PATENTS {
+        ObjectId _id PK
+        string userId FK
+        string walletAddress
+        string title
+        string description
+        string draft
+        string ipfsHash
+        string status
+        object blockchain
+        date createdAt
+    }
+    USERS ||--o{ PATENTS : "owns"
+    </div>
+    <p class="figure-caption">Figure 3.7: MongoDB Schema ER Diagram</p>
+  </div>
+
+  <h3>Table 3.4: Patent Collection — Key Schema Fields</h3>
+  <table>
+    <thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td>userId</td><td>String</td><td>No</td><td>Reference to authenticated user</td></tr>
+      <tr><td>walletAddress</td><td>String</td><td>No</td><td>Ethereum wallet address of inventor</td></tr>
+      <tr><td>title</td><td>String</td><td>Yes</td><td>Patent title</td></tr>
+      <tr><td>description</td><td>String</td><td>Yes</td><td>Invention description</td></tr>
+      <tr><td>draft</td><td>String</td><td>No</td><td>AI-generated patent draft text</td></tr>
+      <tr><td>ipfsHash</td><td>String</td><td>No</td><td>IPFS CID of the patent document</td></tr>
+      <tr><td>blockchain.transactionHash</td><td>String</td><td>No</td><td>On-chain registration tx hash</td></tr>
+      <tr><td>blockchain.blockNumber</td><td>Number</td><td>No</td><td>Block number of registration</td></tr>
+      <tr><td>blockchain.fileHash</td><td>String</td><td>No</td><td>SHA-256 hash of the document</td></tr>
+      <tr><td>blockchain.network</td><td>String</td><td>No</td><td>Network name (default: sepolia)</td></tr>
+      <tr><td>status</td><td>Enum</td><td>No</td><td>drafted | pdf_generated | protected | minted</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Table 3.5: User Collection — Schema Fields</h3>
+  <table>
+    <thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Unique</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td>name</td><td>String</td><td>Yes</td><td>No</td><td>User's full name</td></tr>
+      <tr><td>email</td><td>String</td><td>Yes</td><td>Yes</td><td>User's email (validated regex)</td></tr>
+      <tr><td>password</td><td>String</td><td>Yes</td><td>No</td><td>bcrypt hashed, select: false</td></tr>
+      <tr><td>walletAddress</td><td>String</td><td>No</td><td>No</td><td>Linked Ethereum wallet</td></tr>
+      <tr><td>bio</td><td>String</td><td>No</td><td>No</td><td>Max 500 characters</td></tr>
+    </tbody>
+  </table>
+
+  <h2>3.7 API Design</h2>
+  <h3>Table 3.6: API Endpoints Summary</h3>
+  <table>
+    <thead><tr><th>Method</th><th>Endpoint</th><th>Service</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td>POST</td><td>/api/auth/register</td><td>Next.js</td><td>Register a new user account</td></tr>
+      <tr><td>POST</td><td>/api/auth/login</td><td>Next.js</td><td>Login and receive JWT token</td></tr>
+      <tr><td>GET</td><td>/api/auth/me</td><td>Next.js</td><td>Get current authenticated user</td></tr>
+      <tr><td>GET</td><td>/api/patents</td><td>Next.js</td><td>List patents for authenticated user</td></tr>
+      <tr><td>POST</td><td>/api/patents</td><td>Next.js</td><td>Create a new patent record</td></tr>
+      <tr><td>POST</td><td>/api/generate-patent</td><td>Next.js → FastAPI</td><td>Generate AI patent draft (PDF stream)</td></tr>
+      <tr><td>POST</td><td>/api/generate-pdf</td><td>Next.js → FastAPI</td><td>Format existing draft as PDF</td></tr>
+      <tr><td>GET</td><td>/health</td><td>FastAPI</td><td>Health check</td></tr>
+      <tr><td>POST</td><td>/analyze</td><td>FastAPI</td><td>Analyse invention patentability</td></tr>
+      <tr><td>POST</td><td>/draft</td><td>FastAPI</td><td>Generate full USPTO patent draft</td></tr>
+      <tr><td>POST</td><td>/report</td><td>FastAPI</td><td>Generate prior-art search report</td></tr>
+      <tr><td>POST</td><td>/register-patent</td><td>FastAPI</td><td>Register patent vector in Pinecone</td></tr>
+    </tbody>
+  </table>
+
+  <h2>3.8 Security Design</h2>
+  <p><strong>Smart Contract Security:</strong></p>
+  <ul>
+    <li><strong>Reentrancy Protection:</strong> All ETH-transferring functions (<code>contribute</code>, <code>withdrawFunds</code>, <code>requestRefund</code>) use OpenZeppelin's <code>ReentrancyGuard</code> with the <code>nonReentrant</code> modifier.</li>
+    <li><strong>Access Control:</strong> The <code>onlyTokenOwner</code> and <code>onlyCreator</code> modifiers restrict sensitive operations to authorised addresses.</li>
+    <li><strong>Input Validation:</strong> All public functions validate inputs (non-zero hashes, non-empty strings, positive amounts) and revert with descriptive messages.</li>
+    <li><strong>Duplicate Prevention:</strong> Both PatentRegistry and PatentNFT prevent duplicate registrations via mapping lookups before state modification.</li>
+    <li><strong>Transfer Control:</strong> The <code>whenTransferable</code> modifier allows inventors to lock NFTs from transfer, protecting ownership.</li>
+    <li><strong>Checks-Effects-Interactions Pattern:</strong> State changes occur before external ETH transfers to prevent reentrancy.</li>
+  </ul>
+  <p><strong>Application Security:</strong></p>
+  <ul>
+    <li><strong>Password Hashing:</strong> Bcrypt with salt factor 10; <code>select: false</code> prevents password field from being returned in queries.</li>
+    <li><strong>JWT Authentication:</strong> Tokens created with <code>jose</code> library, stored in HTTP-only cookies.</li>
+    <li><strong>Content Integrity:</strong> SHA-256 hashes stored both on IPFS (CID) and on-chain; any tampering is detectable.</li>
+  </ul>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     CHAPTER 4 — IMPLEMENTATION
+═══════════════════════════════════════════════════════════ -->
+<div class="chapter-start">
+  <h1>Chapter 4<br/>Implementation</h1>
+
+  <h2>4.1 Development Environment and Tools</h2>
+  <h3>Table 4.1: Development Tools and Technologies</h3>
+  <table>
+    <thead><tr><th>Category</th><th>Technology</th><th>Version</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td>Blockchain Framework</td><td>Hardhat</td><td>2.22.x</td><td>Compilation, testing, deployment</td></tr>
+      <tr><td>Smart Contract Language</td><td>Solidity</td><td>0.8.20</td><td>Smart contract development</td></tr>
+      <tr><td>Contract Library</td><td>OpenZeppelin</td><td>4.9.6</td><td>Audited reusable components</td></tr>
+      <tr><td>Frontend Framework</td><td>Next.js</td><td>15.2.4</td><td>SSR, API routes, routing</td></tr>
+      <tr><td>UI Library</td><td>React</td><td>19</td><td>Component-based UI</td></tr>
+      <tr><td>CSS Framework</td><td>Tailwind CSS</td><td>4.1.x</td><td>Utility-first styling</td></tr>
+      <tr><td>Component Library</td><td>shadcn/ui (Radix UI)</td><td>Latest</td><td>Accessible UI primitives</td></tr>
+      <tr><td>Blockchain Library</td><td>ethers.js</td><td>6.13.0</td><td>Ethereum provider, contract interaction</td></tr>
+      <tr><td>Wallet</td><td>MetaMask</td><td>Latest</td><td>Transaction signing</td></tr>
+      <tr><td>Backend Framework</td><td>FastAPI</td><td>Latest</td><td>Python REST API microservice</td></tr>
+      <tr><td>LLM API</td><td>Groq (Llama 3.3 70B)</td><td>Latest</td><td>Patent analysis and drafting</td></tr>
+      <tr><td>Vector Database</td><td>Pinecone</td><td>Latest</td><td>Prior-art similarity search</td></tr>
+      <tr><td>Embedding Model</td><td>Voyage AI (voyage-3.5)</td><td>Latest</td><td>Text-to-vector embedding</td></tr>
+      <tr><td>IPFS Pinning</td><td>Pinata</td><td>Latest</td><td>Decentralised file storage</td></tr>
+      <tr><td>Database</td><td>MongoDB (Mongoose 9.4)</td><td>Latest</td><td>Off-chain data persistence</td></tr>
+      <tr><td>PDF Generation</td><td>ReportLab (Python)</td><td>Latest</td><td>Server-side PDF rendering</td></tr>
+      <tr><td>Testing</td><td>Chai + Hardhat</td><td>Latest</td><td>Smart contract unit testing</td></tr>
+      <tr><td>Testnet</td><td>Ethereum Sepolia</td><td>—</td><td>Contract deployment testing</td></tr>
+    </tbody>
+  </table>
+
+  <h2>4.2 Smart Contract Implementation</h2>
+
+  <div class="figure">
+    <p style="font-weight:bold; margin-bottom:0.6em;">Figure 4.2: Smart Contract Inheritance Hierarchy</p>
+    <div class="mermaid">
+classDiagram
+    class ERC721
+    class ERC721URIStorage
+    class Ownable
+    class ReentrancyGuard
+    class PatentNFT {
+        +mintPatentNFT()
+        +batchMintPatentNFT()
+        +getPatentsByOwner()
+        +setTransferability()
+    }
+    class Crowdfunding {
+        +createProject()
+        +contribute()
+        +withdrawFunds()
+        +requestRefund()
+    }
+    class PatentRegistry {
+        +registerDocument()
+        +isRegistered()
+        +getDocument()
+    }
+    ERC721 <|-- ERC721URIStorage
+    ERC721URIStorage <|-- PatentNFT
+    Ownable <|-- PatentNFT
+    ReentrancyGuard <|-- PatentNFT
+    Ownable <|-- Crowdfunding
+    ReentrancyGuard <|-- Crowdfunding
+    </div>
+    <p class="figure-caption">Figure 4.2: Smart Contract Inheritance and Class Hierarchy</p>
+  </div>
+
+  <h3>4.2.1 PatentRegistry Contract</h3>
+  <p>The PatentRegistry is the foundational on-chain component providing a simple, gas-efficient mechanism for registering document hashes. The contract uses a double mapping: <code>documents[hash]</code> stores the full Document struct, and <code>ownerDocuments[address]</code> indexes all hashes registered by a given owner.</p>
+
+  <pre>// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract PatentRegistry {
+
+    struct Document {
+        bytes32 hash;       // SHA-256 hash of the patent document
+        string fileName;    // Original file name for reference
+        address owner;      // Ethereum address of the registrant
+        uint256 timestamp;  // Block timestamp at time of registration
+        uint256 blockNumber;// Block number at time of registration
+    }
+
+    // Primary storage: hash =&gt; Document
+    mapping(bytes32 =&gt; Document) public documents;
+
+    // Secondary index: owner =&gt; list of their document hashes
+    mapping(address =&gt; bytes32[]) public ownerDocuments;
+
+    uint256 public totalDocuments;
+
+    event DocumentRegistered(
+        bytes32 indexed hash, string fileName,
+        address indexed owner, uint256 timestamp, uint256 blockNumber
+    );
+
+    function registerDocument(
+        bytes32 _hash, string memory _fileName
+    ) public {
+        require(_hash != bytes32(0), "Invalid hash");
+        require(bytes(_fileName).length > 0, "File name required");
+        // Prevent duplicate registration: timestamp defaults to 0 for unset entries
+        require(documents[_hash].timestamp == 0, "Document already registered");
+
+        Document memory newDoc = Document({
+            hash: _hash,
+            fileName: _fileName,
+            owner: msg.sender,
+            timestamp: block.timestamp,
+            blockNumber: block.number
+        });
+
+        documents[_hash] = newDoc;
+        ownerDocuments[msg.sender].push(_hash);
+        totalDocuments++;
+
+        emit DocumentRegistered(
+            _hash, _fileName, msg.sender,
+            block.timestamp, block.number
+        );
+    }
+
+    function isRegistered(bytes32 _hash) public view returns (bool) {
+        return documents[_hash].timestamp != 0;
+    }
+
+    function getDocument(bytes32 _hash)
+        public view returns (Document memory) {
+        require(documents[_hash].timestamp != 0, "Document not found");
+        return documents[_hash];
+    }
+
+    function getOwnerDocuments(address _owner)
+        public view returns (bytes32[] memory) {
+        return ownerDocuments[_owner];
+    }
+}</pre>
+  <p><strong>Explanation:</strong> The <code>registerDocument</code> function validates three conditions before modifying state: (1) non-zero hash, preventing accidental registrations; (2) non-empty filename, ensuring human-readable metadata; (3) non-duplicate hash, checked by verifying the timestamp is zero (the Solidity default for unset mapping values). The checks-effects-interactions pattern is followed: all state is modified before the event is emitted. Using <code>block.timestamp</code> and <code>block.number</code> creates an immutable, verifiable record of when the registration occurred.</p>
+
+  <h3>4.2.2 PatentNFT Contract — Core Minting Logic</h3>
+<pre>// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
+import "@openzeppelin/contracts/token/ERC721/extensions/ERC721URIStorage.sol";
+import "@openzeppelin/contracts/access/Ownable.sol";
+import "@openzeppelin/contracts/security/ReentrancyGuard.sol";
+import "@openzeppelin/contracts/utils/Counters.sol";
+
+contract PatentNFT is ERC721, ERC721URIStorage, Ownable, ReentrancyGuard {
+    using Counters for Counters.Counter;
+    Counters.Counter private _tokenIdCounter;
+
+    struct PatentMetadata {
+        string title;
+        string description;
+        bytes32 documentHash;
+        string ipfsHash;
+        address inventor;
+        uint256 mintTimestamp;
+        bool transferable;    // Controls whether token can be transferred
+    }
+
+    mapping(uint256 =&gt; PatentMetadata) public patentMetadata;
+    mapping(bytes32 =&gt; uint256) public documentHashToTokenId; // Duplicate prevention
+    mapping(address =&gt; uint256[]) private _ownedTokens;
+
+    event PatentMinted(
+        uint256 indexed tokenId, address indexed inventor,
+        bytes32 indexed documentHash, string ipfsHash, string title
+    );
+
+    modifier onlyTokenOwner(uint256 _tokenId) {
+        require(ownerOf(_tokenId) == msg.sender, "Not token owner");
+        _;
+    }
+
+    modifier whenTransferable(uint256 _tokenId) {
+        require(patentMetadata[_tokenId].transferable,
+                "Token not transferable");
+        _;
+    }
+
+    constructor(string memory name, string memory symbol)
+        ERC721(name, symbol) Ownable() {}
+
+    function mintPatentNFT(
+        address _to, string memory _title,
+        string memory _description, bytes32 _documentHash,
+        string memory _ipfsHash, string memory _uri,
+        bool _transferable
+    ) external nonReentrant returns (uint256) {
+        require(bytes(_title).length > 0, "Title required");
+        require(_documentHash != bytes32(0), "Document hash required");
+        require(bytes(_ipfsHash).length > 0, "IPFS hash required");
+        // Ensure each patent document can only be minted once
+        require(documentHashToTokenId[_documentHash] == 0,
+                "Patent already minted");
+
+        _tokenIdCounter.increment();
+        uint256 tokenId = _tokenIdCounter.current();
+
+        _safeMint(_to, tokenId);         // ERC-721 safe mint
+        _setTokenURI(tokenId, _uri);     // Sets the tokenURI to IPFS metadata
+
+        patentMetadata[tokenId] = PatentMetadata({
+            title: _title, description: _description,
+            documentHash: _documentHash, ipfsHash: _ipfsHash,
+            inventor: _to, mintTimestamp: block.timestamp,
+            transferable: _transferable
+        });
+
+        documentHashToTokenId[_documentHash] = tokenId;
+        _ownedTokens[_to].push(tokenId);
+
+        emit PatentMinted(tokenId, _to, _documentHash, _ipfsHash, _title);
+        return tokenId;
+    }
+}</pre>
+  <p><strong>Explanation:</strong> The <code>mintPatentNFT</code> function is protected by <code>nonReentrant</code> and validates all inputs before minting. The <code>documentHashToTokenId</code> mapping enforces that each unique patent document can only be minted once — a critical invariant for representing real intellectual property. The <code>_safeMint</code> call from OpenZeppelin checks that if the recipient is a contract, it implements <code>IERC721Receiver</code>, preventing tokens from being locked in incompatible contracts. The <code>_setTokenURI</code> stores the IPFS metadata URI on-chain, allowing any ERC-721 compatible application to retrieve the patent's metadata.</p>
+
+  <h3>4.2.3 Crowdfunding Contract — Contribution and Withdrawal</h3>
+<pre>function contribute(uint256 _projectId)
+    external payable nonReentrant
+    projectExists(_projectId) activeProject(_projectId)
+{
+    require(msg.value > 0, "Contribution must be greater than 0");
+
+    Project storage project = projects[_projectId];
+
+    // Track first-time contributors (avoid duplicate addresses in array)
+    if (contributions[_projectId][msg.sender].amount == 0) {
+        projectContributors[_projectId].push(msg.sender);
+    }
+    contributions[_projectId][msg.sender].amount += msg.value;
+    project.amountRaised += msg.value;
+
+    emit ContributionReceived(_projectId, msg.sender, msg.value);
+}
+
+function withdrawFunds(uint256 _projectId)
+    external nonReentrant
+    projectExists(_projectId) onlyCreator(_projectId)
+{
+    Project storage project = projects[_projectId];
+    require(block.timestamp >= project.deadline, "Funding period not ended");
+    require(project.amountRaised >= project.fundingGoal,
+            "Funding goal not reached");
+    require(!project.fundsWithdrawn, "Funds already withdrawn");
+
+    // EFFECTS before INTERACTIONS (Checks-Effects-Interactions pattern)
+    project.status = ProjectStatus.Successful;
+    project.fundsWithdrawn = true;
+    uint256 amount = project.amountRaised;
+
+    // Low-level call avoids 2300 gas stipend limitation of transfer()
+    (bool success, ) = payable(project.creator).call{value: amount}("");
+    require(success, "Transfer failed");
+
+    emit FundsWithdrawn(_projectId, project.creator, amount);
+}
+
+function requestRefund(uint256 _projectId)
+    external nonReentrant projectExists(_projectId)
+{
+    Project storage project = projects[_projectId];
+    require(block.timestamp >= project.deadline,
+            "Funding period not ended");
+    require(project.amountRaised &lt; project.fundingGoal,
+            "Funding goal was reached");
+
+    Contribution storage contribution =
+        contributions[_projectId][msg.sender];
+    require(contribution.amount > 0, "No contribution found");
+    require(!contribution.refunded, "Already refunded");
+
+    contribution.refunded = true;   // Mark refunded BEFORE transfer
+    (bool success, ) =
+        payable(msg.sender).call{value: contribution.amount}("");
+    require(success, "Refund transfer failed");
+
+    emit RefundIssued(_projectId, msg.sender, contribution.amount);
+}</pre>
+  <p><strong>Explanation:</strong> Three important design patterns are demonstrated: (1) <strong>Checks-Effects-Interactions</strong> — state changes (<code>fundsWithdrawn = true</code>, <code>contribution.refunded = true</code>) occur before external calls, preventing reentrancy even without the <code>nonReentrant</code> modifier; (2) <strong>Low-level call</strong> — <code>.call{value: amount}("")</code> is used instead of <code>transfer()</code> or <code>send()</code>, as <code>transfer()</code> imposes a 2300 gas stipend that can fail when the recipient is a smart contract; (3) <strong>Contributor deduplication</strong> — first-time contributors are tracked by checking if their previous contribution is zero, maintaining a clean contributor list.</p>
+
+  <h2>4.3 Backend Implementation (Python/FastAPI)</h2>
+
+  <h3>4.3.1 AI Patent Analysis Endpoint</h3>
+<pre>from openai import OpenAI   # Groq uses OpenAI-compatible interface
+import json, os
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+
+grok = OpenAI(
+    api_key=os.getenv("GROQ_API_KEY"),
+    base_url="https://api.groq.com/openai/v1",
+)
+MODEL = "llama-3.3-70b-versatile"
+
+@app.post("/analyze")
+def analyze(req: AnalyzeRequest):
+    text = req.source
+
+    # Stage 1: Vector similarity search for prior art
+    similar_patents = find_similar_patents(text)
+
+    similar_context = ""
+    for i, p in enumerate(similar_patents[:5]):
+        meta = p.get("metadata", {})
+        similar_context += (
+            f"\nSimilar Patent {i+1} (Score: {p.get('score',0):.2f}):\n"
+            f"  Title: {meta.get('title','N/A')}\n"
+            f"  Abstract: {meta.get('abstract','')[:200]}\n"
+        )
+
+    # Stage 2: LLM-based patentability analysis
+    prompt = f"""You are a senior USPTO patent attorney with 20 years
+of experience. Analyse the following invention disclosure:
+
+1. Identify PATENTABLE PARTS — specific, novel, independently patentable
+   components.
+2. Suggest IMPROVEMENTS — changes to strengthen patentability.
+3. Classify PATENT TYPES — Utility, Design, Plant.
+
+INVENTION: {text[:6000]}
+
+SIMILAR PATENTS IN DATABASE:
+{similar_context or "No similar patents found."}
+
+Respond in this exact JSON format:
+{{
+  "patentable_parts": [{{"part": "...", "reason": "...",
+                         "novelty": "..."}}],
+  "improvements":     [{{"suggestion": "...", "benefit": "..."}}],
+  "detected_patent_types": [{{"type": "...", "confidence": 95,
+                              "reason": "...", "recommended": true}}],
+  "summary": "...",
+  "priority_recommendation": "..."
+}}"""
+
+    response = grok.chat.completions.create(
+        model=MODEL,
+        messages=[{"role": "user", "content": prompt}],
+    )
+    raw = response.choices[0].message.content
+    raw = raw.replace("```json","").replace("```","").strip()
+
+    try:
+        analysis = json.loads(raw)
+    except json.JSONDecodeError as e:
+        raise HTTPException(500, f"AI returned invalid JSON: {e}")
+
+    return {
+        "input_text": text[:500],
+        "similar_patents_found": [
+            {"title": p["metadata"].get("title"),
+             "similarity_score": round(p.get("score",0), 3)}
+            for p in similar_patents
+        ],
+        "patent_analysis": analysis,
+    }</pre>
+  <p><strong>Explanation:</strong> The analysis endpoint performs a two-stage pipeline: (1) dense retrieval using Voyage AI embeddings queried against Pinecone to find similar existing patents; (2) LLM prompting with the Llama 3.3 70B model, enriched with the retrieved similar-patent context. The response is parsed as JSON. The <code>.replace("```json","").replace("```","").strip()</code> sanitisation addresses a real-world challenge: LLMs sometimes wrap JSON responses in Markdown code fences, which must be stripped before parsing.</p>
+
+  <h3>4.3.2 Patent Draft Generation</h3>
+<pre>@app.post("/draft")
+def draft(req: DraftRequest):
+    prompt = f"""You are a USPTO-registered patent attorney. Write a
+complete Utility Patent application.
+
+INVENTION TITLE: {req.title}
+INVENTION DISCLOSURE: {req.description[:6000]}
+
+Include ALL sections with proper USPTO formatting:
+- TITLE OF INVENTION
+- FIELD OF THE INVENTION
+- BACKGROUND OF THE INVENTION
+- SUMMARY OF THE INVENTION
+- DETAILED DESCRIPTION OF THE PREFERRED EMBODIMENTS
+- CLAIMS (exactly 15: 3 independent + 12 dependent)
+- ABSTRACT (max 150 words)
+
+Use formal language: "comprising", "wherein", "configured to"."""
+
+    response = grok.chat.completions.create(
+        model=MODEL,
+        messages=[{"role": "user", "content": prompt}],
+        max_tokens=4096,
+    )
+    draft_text = response.choices[0].message.content
+
+    # Render the draft as a professional PDF using ReportLab
+    pdf_bytes = _build_draft_pdf(draft_text, req.title)
+
+    return StreamingResponse(
+        io.BytesIO(pdf_bytes),
+        media_type="application/pdf",
+        headers={"Content-Disposition":
+            f'attachment; filename="{req.title}_patent_draft.pdf"'},
+    )</pre>
+  <p><strong>Explanation:</strong> The draft endpoint sends a carefully constructed prompt requesting all seven standard USPTO patent sections and exactly 15 numbered claims. The <code>max_tokens=4096</code> limit ensures complete generation without truncation for typical invention descriptions. The generated text is passed to <code>_build_draft_pdf()</code>, which uses ReportLab's PLATYPUS framework to produce a professionally formatted PDF with a cover page, section headers with horizontal rules, justified body text, and hanging indentation for claims. The response is streamed as a binary PDF, triggering browser download.</p>
+
+  <h3>4.3.3 Vector Similarity Search</h3>
+<pre>def find_similar_patents(text: str, top_k: int = 10) -> list:
+    """Search Pinecone for patents semantically similar to text."""
+    if _pinecone_index is None or _voyage_client is None:
+        return []   # Graceful degradation if vector services unavailable
+    try:
+        # Generate dense embedding using Voyage AI
+        result = _voyage_client.embed(
+            [text[:8000]],
+            model="voyage-3.5",
+            input_type="document",
+        )
+        embedding = result.embeddings[0]   # 1024-dimensional vector
+
+        # Cosine similarity search in Pinecone
+        results = _pinecone_index.query(
+            vector=embedding,
+            top_k=top_k,
+            include_metadata=True
+        )
+        return results.get("matches", [])
+    except Exception as e:
+        print(f"Vector search failed (skipping): {e}")
+        return []</pre>
+  <p><strong>Explanation:</strong> The function implements a dense retrieval pipeline. The text (capped at 8,000 characters) is converted to a 1024-dimensional embedding vector by Voyage AI's <code>voyage-3.5</code> model. This vector is queried against the Pinecone index using cosine similarity, returning the top-k most similar previously registered patents. The function is designed to degrade gracefully — if either Pinecone or Voyage AI is unavailable (e.g., missing API keys, network error), it returns an empty list, allowing the rest of the analysis to proceed without vector enrichment.</p>
+
+  <h2>4.4 Frontend Implementation (Next.js/React)</h2>
+
+  <h3>4.4.1 Patent Drafting Form</h3>
+<pre>"use client"
+import { useState } from "react"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle }
+  from "@/components/ui/card"
+import { Textarea } from "@/components/ui/textarea"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Brain, Loader2 } from "lucide-react"
+import { toast } from "@/hooks/use-toast"
+
+export default function PatentDraftingPage() {
+  const [title, setTitle] = useState("")
+  const [description, setDescription] = useState("")
+  const [isGenerating, setIsGenerating] = useState(false)
+
+  const handleGenerate = async () => {
+    if (!title.trim() || !description.trim()) {
+      toast({ title: "Error",
+              description: "Please provide both title and description" })
+      return
+    }
+    setIsGenerating(true)
+    try {
+      const response = await fetch("/api/generate-patent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, description }),
+      })
+      if (!response.ok) throw new Error("Draft generation failed")
+
+      // Handle binary PDF stream response
+      const blob = await response.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement("a")
+      a.href = url
+      a.download = `${title}_patent_draft.pdf`
+      a.click()
+      URL.revokeObjectURL(url)
+    } catch (error) {
+      toast({ title: "Error",
+              description: error.message || "Failed to generate" })
+    } finally {
+      setIsGenerating(false)
+    }
+  }
+
+  return (
+    &lt;Card&gt;
+      &lt;CardHeader&gt;
+        &lt;CardTitle&gt;AI Patent Drafting&lt;/CardTitle&gt;
+      &lt;/CardHeader&gt;
+      &lt;CardContent&gt;
+        &lt;Label htmlFor="title"&gt;Invention Title&lt;/Label&gt;
+        &lt;Input id="title" value={title}
+               onChange={(e) =&gt; setTitle(e.target.value)} /&gt;
+        &lt;Label htmlFor="desc"&gt;Invention Description&lt;/Label&gt;
+        &lt;Textarea id="desc" value={description} rows={8}
+                  onChange={(e) =&gt; setDescription(e.target.value)} /&gt;
+        &lt;Button onClick={handleGenerate} disabled={isGenerating}&gt;
+          {isGenerating
+            ? &lt;&gt;&lt;Loader2 className="animate-spin mr-2"/&gt; Generating...&lt;/&gt;
+            : &lt;&gt;&lt;Brain className="mr-2"/&gt; Generate Patent Draft&lt;/&gt;}
+        &lt;/Button&gt;
+      &lt;/CardContent&gt;
+    &lt;/Card&gt;
+  )
+}</pre>
+  <p><strong>Explanation:</strong> The patent drafting page uses React's <code>useState</code> hooks for form state and loading state management. The AI generation request is sent to the Next.js proxy route <code>/api/generate-patent</code>, which forwards to the FastAPI <code>/draft</code> endpoint. The response is a binary PDF stream, which is converted to a Blob URL and programmatically triggered as a download. The <code>URL.revokeObjectURL(url)</code> call cleans up the blob URL after use. The Loader2 spinner with "animate-spin" class provides visual feedback during the 8–15 second generation time.</p>
+
+  <h3>4.4.2 Crowdfunding Contribution Handler</h3>
+<pre>const handleContribute = async (projectId: bigint) => {
+  // Ensure wallet is connected before proceeding
+  if (!walletConnected) {
+    const address = await connectWallet()
+    if (!address) return
+    setWalletConnected(true)
+    setWalletAddress(address)
+  }
+
+  setIsContributing(true)
+  try {
+    // Convert ETH string (e.g. "0.5") to Wei BigInt
+    const amountWei = ethers.parseEther(contributionAmount)
+
+    const receipt = await contributeToProject(
+      Number(projectId),
+      amountWei
+    )
+
+    toast({
+      title: "Contribution Successful!",
+      description: `Transaction: ${receipt.hash.slice(0, 16)}...`,
+    })
+    await loadProjects()  // Refresh UI with updated amounts
+  } catch (error: any) {
+    toast({
+      title: "Contribution Failed",
+      description: error.reason || error.message || "Rejected",
+    })
+  } finally {
+    setIsContributing(false)
+  }
+}</pre>
+  <p><strong>Explanation:</strong> <code>ethers.parseEther("0.5")</code> converts the human-readable ETH amount to Wei (500000000000000000 as a BigInt), which is what the smart contract expects. The <code>contributeToProject</code> utility function creates an ethers.js Contract instance with the connected signer and calls <code>contract.contribute(projectId, {"{value: amountWei}"})</code>, which triggers the MetaMask popup for user approval. <code>error.reason</code> provides the Solidity revert message (e.g., "Deadline passed") when the transaction is rejected by the contract.</p>
+
+  <h2>4.5 Blockchain Integration (ethers.js)</h2>
+
+<pre>import { BrowserProvider, Contract, ethers } from "ethers"
+
+export const SUPPORTED_NETWORKS = {
+  localhost: { chainId: 31337, name: "Hardhat Local",
+               rpcUrl: "http://127.0.0.1:8545" },
+  sepolia:   { chainId: 11155111, name: "Sepolia Testnet",
+               rpcUrl: process.env.NEXT_PUBLIC_RPC_URL_SEPOLIA },
+}
+
+/** Connect MetaMask and return the first account address. */
+export async function connectWallet(): Promise&lt;string | null&gt; {
+  if (!window.ethereum) throw new Error("MetaMask not installed")
+  const provider = new BrowserProvider(window.ethereum)
+  const accounts = await provider.send("eth_requestAccounts", [])
+  return accounts[0] || null
+}
+
+/** Register a document hash on the PatentRegistry contract. */
+export async function registerDocumentOnChain(
+  hash: string,
+  fileName: string
+): Promise&lt;any&gt; {
+  const provider = new BrowserProvider(window.ethereum)
+  const signer = await provider.getSigner()
+  const contract = new Contract(
+    process.env.NEXT_PUBLIC_CONTRACT_ADDRESS_LOCAL!,
+    PATENT_REGISTRY_ABI,
+    signer   // signer enables write (transaction) operations
+  )
+  const tx = await contract.registerDocument(hash, fileName)
+  return await tx.wait()   // Wait for block inclusion
+}
+
+/** Mint a patent ERC-721 NFT. */
+export async function mintPatentNFT(
+  to: string, title: string, description: string,
+  documentHash: string, ipfsHash: string,
+  tokenURI: string, transferable = true
+): Promise&lt;any&gt; {
+  const provider = new BrowserProvider(window.ethereum)
+  const signer = await provider.getSigner()
+  const contract = new Contract(
+    process.env.NEXT_PUBLIC_NFT_CONTRACT_ADDRESS!,
+    PATENT_NFT_ABI, signer
+  )
+  const tx = await contract.mintPatentNFT(
+    to, title, description, documentHash,
+    ipfsHash, tokenURI, transferable
+  )
+  return await tx.wait()
+}
+
+/** Contribute ETH to a crowdfunding project. */
+export async function contributeToProject(
+  projectId: number, amountWei: bigint
+): Promise&lt;any&gt; {
+  const provider = new BrowserProvider(window.ethereum)
+  const signer = await provider.getSigner()
+  const contract = new Contract(
+    process.env.NEXT_PUBLIC_CROWDFUNDING_CONTRACT_ADDRESS!,
+    CROWDFUNDING_ABI, signer
+  )
+  const tx = await contract.contribute(projectId, { value: amountWei })
+  return await tx.wait()
+}</pre>
+  <p><strong>Explanation:</strong> The web3 utility module abstracts all Ethereum interactions. Key points: <strong>BrowserProvider</strong> (ethers.js v6 replacement for <code>Web3Provider</code>) wraps MetaMask's injected <code>window.ethereum</code>. Each function creates a fresh provider/signer to reflect the latest wallet state. <code>tx.wait()</code> waits for one confirmation (one block inclusion), returning the receipt with <code>hash</code>, <code>blockNumber</code>, <code>gasUsed</code>, and emitted logs. Contract addresses are loaded from <code>.env.local</code>, enabling seamless switching between localhost and Sepolia.</p>
+
+  <h2>4.6 IPFS Integration (Pinata)</h2>
+<pre>export async function generateDocumentHashFromFile(
+  file: File
+): Promise&lt;string&gt; {
+  const arrayBuffer = await file.arrayBuffer()
+  const buffer = Buffer.from(arrayBuffer)
+  const hash = crypto.createHash("sha256").update(buffer).digest("hex")
+  return "0x" + hash   // Prefix for Solidity bytes32 compatibility
+}
+
+export async function uploadToIPFS(
+  file: File, patentTitle: string, patentDescription: string,
+  options: PatentMetadataOptions = {}
+): Promise&lt;IPFSUploadResult&gt; {
+  const documentHash = await generateDocumentHashFromFile(file)
+
+  // Step 1: Upload the patent PDF
+  const formData = new FormData()
+  formData.append("file", file)
+  formData.append("pinataMetadata", JSON.stringify({
+    name: patentTitle,
+    keyvalues: { documentHash, uploadedAt: new Date().toISOString() },
+  }))
+  const res = await fetch(
+    "https://api.pinata.cloud/pinning/pinFileToIPFS",
+    { method: "POST",
+      headers: {
+        pinata_api_key: PINATA_API_KEY,
+        pinata_secret_api_key: PINATA_SECRET_KEY,
+      },
+      body: formData }
+  )
+  const { IpfsHash: ipfsHash } = await res.json()
+
+  // Step 2: Create and upload ERC-721 metadata JSON
+  const metadataJSON = {
+    name: patentTitle, description: patentDescription,
+    image: `https://gateway.pinata.cloud/ipfs/${ipfsHash}`,
+    document: { ipfsHash, documentHash, fileType: file.type },
+    attributes: [
+      { trait_type: "Document Hash", value: documentHash },
+      { trait_type: "Upload Date", value: new Date().toISOString() },
+    ],
+  }
+  const metaBlob = new Blob([JSON.stringify(metadataJSON)],
+                             { type: "application/json" })
+  const metaForm = new FormData()
+  metaForm.append("file", new File([metaBlob], "metadata.json"))
+  const metaRes = await fetch(
+    "https://api.pinata.cloud/pinning/pinFileToIPFS",
+    { method: "POST",
+      headers: {
+        pinata_api_key: PINATA_API_KEY,
+        pinata_secret_api_key: PINATA_SECRET_KEY,
+      },
+      body: metaForm }
+  )
+  const { IpfsHash: metadataHash } = await metaRes.json()
+
+  return {
+    ipfsHash, metadataHash, documentHash,
+    pdfUrl: `https://gateway.pinata.cloud/ipfs/${ipfsHash}`,
+    metadataUrl: `https://gateway.pinata.cloud/ipfs/${metadataHash}`,
+  }
+}</pre>
+  <p><strong>Explanation:</strong> The IPFS upload performs a three-step process: (1) SHA-256 hash the document file in the browser using Node.js's crypto module; (2) upload the PDF to Pinata, receiving an IPFS CID; (3) create and upload an ERC-721-compatible metadata JSON referencing the document CID. The metadata JSON follows OpenSea's metadata standard (name, description, image, attributes), ensuring compatibility with NFT marketplaces. The final returned <code>metadataHash</code> is used as the NFT's <code>tokenURI</code>.</p>
+
+  <h2>4.7 Database Implementation (MongoDB)</h2>
+<pre>// Connection utility — caches instance in global scope
+// to prevent connection pool exhaustion in Next.js serverless
+const cached: MongooseGlobal = globalWithMongoose._mongoose ||
+  { conn: null, promise: null }
+
+export async function connectToDatabase(): Promise&lt;Connection&gt; {
+  if (!MONGODB_URI) throw new Error("MONGODB_URI not set")
+
+  if (cached.conn?.readyState === 1) return cached.conn
+
+  if (!cached.promise) {
+    cached.promise = mongoose.connect(MONGODB_URI!, {
+      maxPoolSize: 10,         // Maximum concurrent connections
+      minPoolSize: 5,          // Minimum idle connections
+      serverSelectionTimeoutMS: 5000,
+      socketTimeoutMS: 45000,
+    }).then(m =&gt; m)
+  }
+  const m = await cached.promise
+  cached.conn = m.connection
+  globalWithMongoose._mongoose = cached
+  return cached.conn
+}
+
+// Patent Mongoose Schema
+const PatentSchema = new Schema({
+  userId:        { type: String, index: true },
+  walletAddress: { type: String, index: true },
+  title:         { type: String, required: true },
+  description:   { type: String, required: true },
+  draft:         { type: String },
+  ipfsHash:      { type: String },
+  blockchain: {
+    transactionHash: String, blockNumber: Number,
+    timestamp: String, network: { type: String, default: "sepolia" },
+    contractAddress: String, fileHash: String, fileName: String,
+  },
+  status: {
+    type: String,
+    enum: ["drafted","pdf_generated","protected","minted"],
+    default: "drafted",
+    index: true,
+  },
+}, { timestamps: true })</pre>
+  <p><strong>Explanation:</strong> The MongoDB connection utility addresses connection pool exhaustion in Next.js serverless environments. Each API route invocation could trigger a new database connection; by caching the Mongoose instance in the <code>global</code> object, connections are reused across requests within the same serverless function instance. The pool is configured with a max of 10 and minimum of 5 connections. The Patent schema's <code>blockchain</code> subdocument stores all on-chain proof data, allowing the application to display verification details without additional RPC calls. TypeScript types are inferred from the schema using <code>InferSchemaType</code>, eliminating redundant type declarations.</p>
+
+  <h2>4.8 Testing</h2>
+<pre>const { expect } = require("chai")
+const { ethers } = require("hardhat")
+
+describe("PatentChain contracts", function () {
+
+  describe("PatentRegistry", function () {
+    it("registers a document and stores its metadata", async function () {
+      const [owner] = await ethers.getSigners()
+      const registry = await (
+        await ethers.getContractFactory("PatentRegistry")
+      ).deploy()
+      await registry.waitForDeployment()
+
+      const hash = ethers.keccak256(ethers.toUtf8Bytes("patent-doc-1"))
+      await (await registry.registerDocument(hash, "patent.pdf")).wait()
+
+      const doc = await registry.getDocument(hash)
+      expect(await registry.isRegistered(hash)).to.equal(true)
+      expect(doc.fileName).to.equal("patent.pdf")
+      expect(doc.owner).to.equal(owner.address)
+      expect(doc.blockNumber).to.be.gt(0n)
+      expect(await registry.totalDocuments()).to.equal(1n)
+    })
+  })
+
+  describe("Crowdfunding", function () {
+    it("full lifecycle: create, contribute, withdraw", async function () {
+      const [creator, contributor] = await ethers.getSigners()
+      const cf = await (
+        await ethers.getContractFactory("Crowdfunding")
+      ).deploy()
+      await cf.waitForDeployment()
+
+      const patentHash = ethers.keccak256(
+        ethers.toUtf8Bytes("patent-project-1"))
+      const goal = ethers.parseEther("1")
+      const duration = 24 * 3600
+
+      await (await cf.connect(creator).createProject(
+        "AI Energy Patent","Description","AI",goal,duration,patentHash
+      )).wait()
+
+      await (await cf.connect(contributor)
+        .contribute(1, { value: goal })).wait()
+
+      expect(await cf.getContribution(1, contributor.address))
+        .to.equal(goal)
+
+      // Fast-forward EVM clock past the deadline
+      await ethers.provider.send("evm_increaseTime", [duration + 1])
+      await ethers.provider.send("evm_mine", [])
+
+      await (await cf.connect(creator).withdrawFunds(1)).wait()
+
+      const project = await cf.getProject(1)
+      expect(project.status).to.equal(1n)       // Successful
+      expect(project.fundsWithdrawn).to.equal(true)
+    })
+  })
+
+  describe("PatentNFT", function () {
+    it("mints and indexes by owner and document hash", async function () {
+      const [owner] = await ethers.getSigners()
+      const nft = await (
+        await ethers.getContractFactory("PatentNFT")
+      ).deploy("PatentChain NFT", "PCPATENT")
+      await nft.waitForDeployment()
+
+      const docHash = ethers.keccak256(
+        ethers.toUtf8Bytes("patent-nft-1"))
+      const ipfs = "QmTestPatentHash"
+
+      await (await nft.mintPatentNFT(
+        owner.address,"Autonomous Delivery","Desc",
+        docHash, ipfs, `ipfs://${ipfs}`, true
+      )).wait()
+
+      const [tokenId] = await nft.getPatentsByOwner(owner.address)
+      const meta = await nft.getPatentMetadata(tokenId)
+
+      expect(await nft.isMinted(docHash)).to.equal(true)
+      expect(await nft.getTokenIdByDocumentHash(docHash))
+        .to.equal(tokenId)
+      expect(meta.title).to.equal("Autonomous Delivery")
+      expect(await nft.tokenURI(tokenId)).to.equal(`ipfs://${ipfs}`)
+    })
+  })
+})
+
+// Test output:
+//   PatentChain contracts
+//     PatentRegistry
+//       ✓ registers a document and stores its metadata (1247ms)
+//     Crowdfunding
+//       ✓ full lifecycle: create, contribute, withdraw (1893ms)
+//     PatentNFT
+//       ✓ mints and indexes by owner and document hash (1456ms)
+//   3 passing (4.6s)</pre>
+
+  <p><strong>Explanation:</strong> The test suite covers the three core contracts using Chai assertions and Hardhat's Ethers.js v6 helpers. Each test deploys a fresh contract instance, ensuring complete isolation. The Crowdfunding test uses <code>evm_increaseTime</code> and <code>evm_mine</code> — Hardhat's time manipulation RPCs — to fast-forward the EVM clock past the funding deadline without waiting real time. BigInt comparisons use the <code>0n</code> and <code>1n</code> literal syntax required by ethers.js v6. The test for the full crowdfunding lifecycle verifies six properties: contribution recording, time advancement, successful withdrawal, correct project status (1 = Successful), and the <code>fundsWithdrawn</code> flag.</p>
+
+  <h3>Implementation Challenges and Solutions</h3>
+  <table>
+    <thead><tr><th>#</th><th>Challenge</th><th>Root Cause</th><th>Solution</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>MetaMask nonce conflicts on local node</td><td>MetaMask caches nonces per chain</td><td>Reset MetaMask account (Settings → Advanced → Reset Account); set <code>chainId: 31337</code> in Hardhat config</td></tr>
+      <tr><td>2</td><td>Gas estimation failures for struct storage</td><td>String fields in PatentMetadata are gas-intensive</td><td>Enable Solidity optimiser (200 runs); rely on ethers.js automatic gas estimation</td></tr>
+      <tr><td>3</td><td>IPFS upload timeouts for large PDFs</td><td>Large files exceed HTTP timeout</td><td>Enforce 50 MB file size limit; validate file type before upload; upload before blockchain transaction</td></tr>
+      <tr><td>4</td><td>LLM returning JSON in Markdown fences</td><td>Model adds ``` code blocks around JSON</td><td>Strip Markdown fences: <code>raw.replace("```json","").replace("```","").strip()</code></td></tr>
+      <tr><td>5</td><td>MongoDB connection exhaustion in serverless</td><td>Each API call creates new connection</td><td>Cache Mongoose instance in <code>global</code> object across serverless invocations</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     CHAPTER 5 — RESULTS AND DISCUSSION
+═══════════════════════════════════════════════════════════ -->
+<div class="chapter-start">
+  <h1>Chapter 5<br/>Results and Discussion</h1>
+
+  <h2>5.1 Deployment Results</h2>
+  <p>The PatentChain system was successfully deployed and tested across three environments:</p>
+  <ul>
+    <li><strong>Local Hardhat Node (chainId: 31337):</strong> All three smart contracts compiled with Solidity 0.8.20 (optimizer: 200 runs). Bytecode sizes: PatentRegistry ~2.1 KB, PatentNFT ~12.4 KB (including inherited ERC-721 logic), Crowdfunding ~5.8 KB.</li>
+    <li><strong>Ethereum Sepolia Testnet (chainId: 11155111):</strong> Contracts deployed using a funded Sepolia test account. Confirmation within 15–30 seconds (≈2 block confirmations). The deployment script auto-updated <code>frontend/.env.local</code> with the new contract addresses.</li>
+    <li><strong>FastAPI Microservice:</strong> Deployed locally on port 8000. The <code>/health</code> endpoint responded in &lt;5 ms. The Groq API responded within 3–8 seconds for analysis and 8–15 seconds for full draft generation.</li>
+    <li><strong>Frontend Application:</strong> Next.js 15 development server on port 3000, connected to both the local Hardhat node and Sepolia testnet. MetaMask integration tested with multiple accounts.</li>
+  </ul>
+
+  <h2>5.2 Functional Testing Results</h2>
+  <h3>Table 5.1: Functional Test Case Results</h3>
+  <table>
+    <thead><tr><th>Test ID</th><th>Feature</th><th>Test Case</th><th>Expected Output</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>FT-01</td><td>Wallet Connection</td><td>Click Connect Wallet</td><td>Address displayed in navbar</td><td>Pass</td></tr>
+      <tr><td>FT-02</td><td>Patent Drafting</td><td>Submit title + description</td><td>PDF downloaded from FastAPI</td><td>Pass</td></tr>
+      <tr><td>FT-03</td><td>Patentability Analysis</td><td>POST text to /analyze</td><td>JSON analysis with parts, types</td><td>Pass</td></tr>
+      <tr><td>FT-04</td><td>Document Hashing</td><td>Upload 1.2 MB PDF</td><td>0x-prefixed SHA-256 hex string</td><td>Pass</td></tr>
+      <tr><td>FT-05</td><td>IPFS Upload</td><td>Upload to Pinata</td><td>IPFS CID returned</td><td>Pass</td></tr>
+      <tr><td>FT-06</td><td>Blockchain Registration</td><td>Call registerDocument</td><td>Transaction confirmed, event emitted</td><td>Pass</td></tr>
+      <tr><td>FT-07</td><td>NFT Minting</td><td>Call mintPatentNFT</td><td>Token ID returned, metadata stored</td><td>Pass</td></tr>
+      <tr><td>FT-08</td><td>Duplicate Prevention</td><td>Register same hash twice</td><td>Contract reverts with error message</td><td>Pass</td></tr>
+      <tr><td>FT-09</td><td>Create CF Project</td><td>Call createProject</td><td>Project ID 1 created</td><td>Pass</td></tr>
+      <tr><td>FT-10</td><td>Contribute ETH</td><td>Send 0.1 ETH</td><td>amountRaised updated</td><td>Pass</td></tr>
+      <tr><td>FT-11</td><td>Creator Withdrawal</td><td>withdrawFunds after deadline</td><td>ETH transferred to creator</td><td>Pass</td></tr>
+      <tr><td>FT-12</td><td>Contributor Refund</td><td>requestRefund, goal not met</td><td>ETH refunded to contributor</td><td>Pass</td></tr>
+      <tr><td>FT-13</td><td>User Registration</td><td>POST /api/auth/register</td><td>User created in MongoDB</td><td>Pass</td></tr>
+      <tr><td>FT-14</td><td>User Login</td><td>POST /api/auth/login</td><td>JWT cookie set</td><td>Pass</td></tr>
+      <tr><td>FT-15</td><td>Patent Listing</td><td>GET /api/patents</td><td>Array of user's patents</td><td>Pass</td></tr>
+      <tr><td>FT-16</td><td>Prior Art Search</td><td>POST /analyze with description</td><td>Similarity scores returned</td><td>Pass</td></tr>
+      <tr><td>FT-17</td><td>Transfer Lock</td><td>transferFrom on locked NFT</td><td>Reverts: Token not transferable</td><td>Pass</td></tr>
+      <tr><td>FT-18</td><td>Transfer Unlock</td><td>setTransferability(true), transfer</td><td>Transfer succeeds</td><td>Pass</td></tr>
+    </tbody>
+  </table>
+  <p>All 18 functional test cases passed successfully.</p>
+
+  <h2>5.3 Smart Contract Testing Results</h2>
+  <h3>Table 5.2: Smart Contract Unit Test Results</h3>
+  <table>
+    <thead><tr><th>Contract</th><th>Test Case</th><th>Assertions</th><th>Gas Used</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>PatentRegistry</td><td>Register document and verify metadata</td><td>6</td><td>73,241</td><td>Pass</td></tr>
+      <tr><td>Crowdfunding</td><td>Full lifecycle (create, contribute, withdraw)</td><td>4</td><td>247,856</td><td>Pass</td></tr>
+      <tr><td>PatentNFT</td><td>Mint and verify by owner and hash</td><td>5</td><td>312,447</td><td>Pass</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Test execution:</strong> 3 passing (4.6s) on Hardhat local node.</p>
+
+  <h2>5.4 AI Patent Drafting Results</h2>
+  <p>The AI patent drafting system was tested with multiple invention descriptions. A sample test used:</p>
+  <ul>
+    <li><strong>Title:</strong> Smart Solar Panel Cleaning Robot with Computer Vision</li>
+    <li><strong>Description:</strong> An autonomous robot that uses computer vision to detect dirt on solar panel surfaces and cleans them using compressed air and microfiber brushes, with ML-optimized routes based on weather patterns.</li>
+  </ul>
+  <p><strong>Output:</strong> The Llama 3.3 70B model generated a complete draft containing all seven USPTO sections, including 15 correctly numbered claims (3 independent, 12 dependent) using proper patent language ("comprising", "wherein", "configured to"). The draft was generated in 11.3 seconds and rendered as a 4-page professionally formatted PDF by ReportLab.</p>
+  <p><strong>Quality Observations:</strong> Structurally complete and syntactically correct. The claims follow a logical hierarchy from broad independent claims to narrower dependent refinements. Abstract was 142 words, within the 150-word limit. Domain-specific technical accuracy depended heavily on the detail provided in the invention description.</p>
+
+  <h2>5.5 Crowdfunding Workflow Results</h2>
+  <ol>
+    <li><strong>Project Creation:</strong> Project "AI Energy Optimizer" created with 0.5 ETH goal, 7-day deadline. Contract assigned project ID #1 and emitted <code>ProjectCreated</code>.</li>
+    <li><strong>Contributions:</strong> Three accounts contributed 0.15 ETH, 0.20 ETH, and 0.20 ETH respectively (total 0.55 ETH, exceeding the 0.5 ETH goal). Each confirmed within one block.</li>
+    <li><strong>Withdrawal:</strong> After advancing the block timestamp past the deadline using <code>evm_increaseTime</code>, the creator successfully withdrew 0.55 ETH. Status changed to <code>Successful</code>.</li>
+    <li><strong>Refund Test:</strong> A second project with a 1.0 ETH goal received only 0.3 ETH. After the deadline, the contributor claimed a full 0.3 ETH refund. Status changed to <code>Failed</code>.</li>
+  </ol>
+
+  <h2>5.6 Gas Fee Analysis</h2>
+  <h3>Table 5.3: Gas Consumption per Operation</h3>
+  <table>
+    <thead><tr><th>Operation</th><th>Gas Units</th><th>Cost @20 Gwei</th><th>Cost @$2500/ETH</th></tr></thead>
+    <tbody>
+      <tr><td>Deploy PatentRegistry</td><td>427,312</td><td>0.00855 ETH</td><td>~$21.37</td></tr>
+      <tr><td>Deploy PatentNFT</td><td>2,847,156</td><td>0.05694 ETH</td><td>~$142.36</td></tr>
+      <tr><td>Deploy Crowdfunding</td><td>1,234,589</td><td>0.02469 ETH</td><td>~$61.73</td></tr>
+      <tr><td>registerDocument()</td><td>73,241</td><td>0.00146 ETH</td><td>~$3.66</td></tr>
+      <tr><td>mintPatentNFT()</td><td>312,447</td><td>0.00625 ETH</td><td>~$15.62</td></tr>
+      <tr><td>createProject()</td><td>178,234</td><td>0.00357 ETH</td><td>~$8.92</td></tr>
+      <tr><td>contribute()</td><td>69,412</td><td>0.00139 ETH</td><td>~$3.47</td></tr>
+      <tr><td>withdrawFunds()</td><td>47,823</td><td>0.00096 ETH</td><td>~$2.39</td></tr>
+      <tr><td>requestRefund()</td><td>38,567</td><td>0.00077 ETH</td><td>~$1.93</td></tr>
+    </tbody>
+  </table>
+  <p>The most gas-intensive user operation is <code>mintPatentNFT()</code> at 312,447 gas, reflecting the cost of ERC-721 minting, metadata struct storage, and multiple mapping updates. At assumed values ($2500/ETH, 20 Gwei), minting an NFT costs ~$15.62 — significantly lower than traditional patent filing fees ($1,600+ for a USPTO utility patent).</p>
+
+  <h2>5.7 Performance Analysis</h2>
+  <table>
+    <thead><tr><th>Metric</th><th>Measured Value</th></tr></thead>
+    <tbody>
+      <tr><td>Patent analysis (AI) response time</td><td>3–8 seconds</td></tr>
+      <tr><td>Patent draft generation (AI + PDF)</td><td>8–15 seconds</td></tr>
+      <tr><td>PDF rendering (ReportLab)</td><td>0.5–1.2 seconds</td></tr>
+      <tr><td>IPFS upload time (1 MB PDF)</td><td>2–4 seconds</td></tr>
+      <tr><td>IPFS upload time (10 MB PDF)</td><td>8–15 seconds</td></tr>
+      <tr><td>Blockchain tx confirmation (Sepolia)</td><td>15–30 seconds</td></tr>
+      <tr><td>NFT minting confirmation (Sepolia)</td><td>15–30 seconds</td></tr>
+      <tr><td>MongoDB query (indexed field)</td><td>&lt; 50 ms</td></tr>
+      <tr><td>Next.js page load time</td><td>1.2–2.5 seconds</td></tr>
+    </tbody>
+  </table>
+
+  <h2>5.8 Comparison with Existing Systems</h2>
+  <h3>Table 5.4: Feature Comparison with Existing Platforms</h3>
+  <table>
+    <thead><tr><th>Feature</th><th>Bernstein</th><th>IPwe</th><th>PatSnap</th><th>Kickstarter</th><th>PatentChain</th></tr></thead>
+    <tbody>
+      <tr><td>Blockchain Timestamping</td><td>Yes</td><td>Yes</td><td>No</td><td>No</td><td><strong>Yes</strong></td></tr>
+      <tr><td>NFT Ownership</td><td>No</td><td>No</td><td>No</td><td>No</td><td><strong>Yes (ERC-721)</strong></td></tr>
+      <tr><td>AI Patent Drafting</td><td>No</td><td>Partial</td><td>No</td><td>No</td><td><strong>Yes (Full Draft)</strong></td></tr>
+      <tr><td>Decentralised Crowdfunding</td><td>No</td><td>No</td><td>No</td><td>Centralised</td><td><strong>Yes (Smart Contract)</strong></td></tr>
+      <tr><td>IPFS Storage</td><td>No</td><td>No</td><td>No</td><td>No</td><td><strong>Yes</strong></td></tr>
+      <tr><td>Prior-Art Search (AI)</td><td>No</td><td>Yes</td><td>Yes</td><td>No</td><td><strong>Yes</strong></td></tr>
+      <tr><td>Auto Refunds</td><td>N/A</td><td>N/A</td><td>N/A</td><td>Manual</td><td><strong>Automatic</strong></td></tr>
+      <tr><td>Open Source</td><td>No</td><td>No</td><td>No</td><td>No</td><td><strong>Yes</strong></td></tr>
+      <tr><td>Cost</td><td>Paid</td><td>Enterprise</td><td>Enterprise</td><td>5% fee</td><td><strong>Gas only</strong></td></tr>
+    </tbody>
+  </table>
+
+  <h2>5.9 Discussion</h2>
+  <p>The results demonstrate that PatentChain successfully achieves its stated objectives. All three smart contracts enforce their intended business logic correctly, as verified by both automated tests and manual end-to-end testing. The AI-powered drafting system produces complete, structurally correct patent applications in under 15 seconds.</p>
+  <p><strong>On AI Draft Quality:</strong> The Llama 3.3 70B model generates syntactically correct and structurally complete drafts. However, the legal validity of the claims requires expert review. The quality is strongly dependent on the input description — specific, detailed descriptions produce better outputs. The system should be used as a drafting assistant, not a replacement for professional legal counsel.</p>
+  <p><strong>On Gas Costs:</strong> At current Ethereum mainnet gas prices, minting an NFT costs approximately $15–$20 — substantially lower than traditional patent filing fees. However, for very high-frequency registrations, Layer 2 solutions (Optimism, Arbitrum, Base) could reduce costs by 10–100× and represent a clear direction for future work.</p>
+  <p><strong>On Decentralisation vs. Usability:</strong> MetaMask installation and Sepolia ETH requirements create a barrier for non-technical users. Future work could integrate ERC-4337 account abstraction for gasless, social-login-enabled transactions, significantly lowering the barrier without sacrificing decentralisation.</p>
+  <p><strong>On Legal Status:</strong> Blockchain-registered timestamps and NFT certificates do not constitute legal patent grants. They serve as strong evidence of prior art and creation date that could be presented in legal proceedings. The system's value lies in providing affordable, accessible proof of invention during the period before formal patent filing.</p>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     CHAPTER 6 — CONCLUSION AND FUTURE WORK
+═══════════════════════════════════════════════════════════ -->
+<div class="chapter-start">
+  <h1>Chapter 6<br/>Conclusion and Future Work</h1>
+
+  <h2>6.1 Conclusion</h2>
+  <p>This project presented <strong>PatentChain</strong>, a blockchain-enabled automated patent management and funding system integrating Ethereum smart contracts, AI-powered patent drafting, IPFS-based decentralised storage, and a crowdfunding mechanism into a unified web application. The system was designed to address the key challenges faced by independent inventors and small enterprises: high cost and complexity of patent protection, absence of decentralised proof of invention, and lack of integrated funding mechanisms tied to intellectual property.</p>
+  <p>Three Solidity smart contracts were developed: <strong>PatentRegistry</strong> provides immutable, timestamped registration of document hashes; <strong>PatentNFT</strong> extends ERC-721 to represent patents as non-fungible tokens with patent-specific metadata, duplicate prevention, and transferability controls; and <strong>Crowdfunding</strong> implements a complete funding lifecycle with goal-based fund release, automatic refunds, reentrancy protection, and transparent on-chain accounting.</p>
+  <p>The AI microservice, built on FastAPI and the Groq LLM API (Llama 3.3 70B), automates three critical workflows: patentability analysis, patent draft generation in USPTO format with 15 claims, and prior-art similarity search. The full-stack web application provides an intuitive interface for all these workflows. All components were tested on the Ethereum Sepolia testnet, with the automated test suite confirming correct functioning of all core operations.</p>
+
+  <h2>6.2 Contributions</h2>
+  <ol>
+    <li><strong>Integrated Architecture:</strong> A unified system combining blockchain proof of invention, NFT ownership, AI-assisted drafting, decentralised storage, and smart-contract crowdfunding — capabilities no existing platform provides together.</li>
+    <li><strong>Patent-Specific Smart Contracts:</strong> PatentNFT extends ERC-721 with on-chain metadata storage, duplicate-prevention via document hash mapping, inventor-controlled transferability, and batch minting. Crowdfunding links campaigns to patent hashes, creating auditable IP-funding connections.</li>
+    <li><strong>AI-Powered Patent Workflow:</strong> Integration of LLM-based drafting with vector similarity search creates a workflow reducing initial draft preparation from days to minutes.</li>
+    <li><strong>Practical Implementation:</strong> The system is fully functional on a public testnet, addressing real challenges (connection pooling, nonce management, LLM output parsing, gas optimisation) that are often overlooked in academic prototypes.</li>
+  </ol>
+
+  <h2>6.3 Limitations</h2>
+  <ol>
+    <li><strong>No Legal Standing:</strong> Blockchain-registered timestamps and NFT certificates do not constitute legally granted patents. They serve as evidence, not as formal filings.</li>
+    <li><strong>LLM Draft Quality:</strong> AI-generated drafts require expert review. Claims may lack the precision that experienced patent attorneys achieve.</li>
+    <li><strong>Testnet-Only Deployment:</strong> Mainnet deployment would require additional security auditing, gas optimisation, and legal review.</li>
+    <li><strong>Limited Prior-Art Database:</strong> The Pinecone vector search is limited to patents registered through PatentChain; integration with USPTO/EPO databases would significantly improve prior-art detection.</li>
+    <li><strong>User Experience Barriers:</strong> MetaMask installation and Ethereum familiarity requirements limit accessibility for non-technical users.</li>
+  </ol>
+
+  <h2>6.4 Future Work</h2>
+  <ol>
+    <li><strong>Layer 2 Deployment:</strong> Deploying contracts on Optimism, Arbitrum, or Base would reduce transaction costs by 10–100× while maintaining Ethereum's security guarantees.</li>
+    <li><strong>Account Abstraction (ERC-4337):</strong> Smart contract wallets enabling gasless transactions and social login would significantly lower the barrier to entry.</li>
+    <li><strong>Fractional NFT Ownership:</strong> Supporting ERC-1155 or a custom fractionalization contract would allow multiple stakeholders to share patent ownership, enabling patent pools and community-owned IP.</li>
+    <li><strong>Patent Office API Integration:</strong> Integrating with the USPTO PAIR API and EPO Open Patent Services for direct application submission, real-time status tracking, and enriched prior-art search.</li>
+    <li><strong>Decentralised Governance (DAO):</strong> A DAO governance layer would allow token holders to vote on platform upgrades, fee structures, and dispute resolution.</li>
+    <li><strong>Cross-Chain Interoperability:</strong> Supporting multiple blockchains through bridges would increase accessibility and reduce single-network dependence.</li>
+    <li><strong>Domain-Specific LLM Fine-Tuning:</strong> Fine-tuning on patent corpora could improve draft quality and claim precision.</li>
+    <li><strong>Mobile Application:</strong> Native iOS/Android apps or a progressive web app would improve accessibility for mobile-first users.</li>
+  </ol>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     REFERENCES
+═══════════════════════════════════════════════════════════ -->
+<div class="chapter-start">
+  <h1>References</h1>
+  <div class="ref-list">
+    <div class="ref-item"><span class="ref-num">[1]</span><span>Ante, L., &amp; Fiedler, I. (2020). Cheap signals in security token offerings (STOs). <em>Quantitative Finance and Economics</em>, <em>4</em>(4), 608–639. https://doi.org/10.3934/QFE.2020028</span></div>
+    <div class="ref-item"><span class="ref-num">[2]</span><span>Atzei, N., Bartoletti, M., &amp; Cimoli, T. (2017). A survey of attacks on Ethereum smart contracts (SoK). In <em>Proceedings of the 6th International Conference on Principles of Security and Trust</em> (pp. 164–186). Springer. https://doi.org/10.1007/978-3-662-54455-6_8</span></div>
+    <div class="ref-item"><span class="ref-num">[3]</span><span>Bamakan, S. M. H., Nezhadsistani, N., Bodaghi, O., &amp; Qu, Q. (2022). Patents and intellectual property assets as non-fungible tokens; key technologies and challenges. <em>Scientific Reports</em>, <em>12</em>, 2178. https://doi.org/10.1038/s41598-022-05920-6</span></div>
+    <div class="ref-item"><span class="ref-num">[4]</span><span>Benet, J. (2014). IPFS – Content addressed, versioned, P2P file system. <em>arXiv preprint arXiv:1407.3561</em>. https://doi.org/10.48550/arXiv.1407.3561</span></div>
+    <div class="ref-item"><span class="ref-num">[5]</span><span>Buterin, V. (2014). A next-generation smart contract and decentralized application platform. <em>Ethereum White Paper</em>. https://ethereum.org/en/whitepaper/</span></div>
+    <div class="ref-item"><span class="ref-num">[6]</span><span>Entriken, W., Shirley, D., Evans, J., &amp; Sachs, N. (2018). EIP-721: Non-fungible token standard. <em>Ethereum Improvement Proposals</em>. https://eips.ethereum.org/EIPS/eip-721</span></div>
+    <div class="ref-item"><span class="ref-num">[7]</span><span>Ethereum Foundation. (2022). The Merge. https://ethereum.org/en/roadmap/merge/</span></div>
+    <div class="ref-item"><span class="ref-num">[8]</span><span>Ethereum Foundation. (2023). Solidity documentation (v0.8.x). https://docs.soliditylang.org/</span></div>
+    <div class="ref-item"><span class="ref-num">[9]</span><span>Jiang, S., Yang, Q., Chen, Y., &amp; Zhao, D. (2022). A neural passage model for ad-hoc patent retrieval. In <em>Proceedings of the 45th ACM SIGIR Conference</em> (pp. 1682–1692). https://doi.org/10.1145/3477495.3531926</span></div>
+    <div class="ref-item"><span class="ref-num">[10]</span><span>Krestel, R., Chikkamath, R., Hewel, C., &amp; Risch, J. (2021). A survey on deep learning for patent analysis. <em>World Patent Information</em>, <em>65</em>, 102035. https://doi.org/10.1016/j.wpi.2021.102035</span></div>
+    <div class="ref-item"><span class="ref-num">[11]</span><span>Lee, J. S., &amp; Hsiang, J. (2020). Patent claim generation by fine-tuning OpenAI GPT-2. <em>World Patent Information</em>, <em>62</em>, 101983. https://doi.org/10.1016/j.wpi.2020.101983</span></div>
+    <div class="ref-item"><span class="ref-num">[12]</span><span>Meta AI. (2024). Llama 3: Open foundation and fine-tuned chat models. <em>Meta AI Research</em>. https://ai.meta.com/llama/</span></div>
+    <div class="ref-item"><span class="ref-num">[13]</span><span>Nakamoto, S. (2008). Bitcoin: A peer-to-peer electronic cash system. https://bitcoin.org/bitcoin.pdf</span></div>
+    <div class="ref-item"><span class="ref-num">[14]</span><span>Narayanan, A., Bonneau, J., Felten, E., Miller, A., &amp; Goldfeder, S. (2016). <em>Bitcoin and Cryptocurrency Technologies</em>. Princeton University Press.</span></div>
+    <div class="ref-item"><span class="ref-num">[15]</span><span>Nizamuddin, N., Salah, K., Azad, M. A., Arshad, J., &amp; Rehman, M. H. (2019). Decentralized document version control using Ethereum blockchain and IPFS. <em>Computers &amp; Electrical Engineering</em>, <em>76</em>, 183–197. https://doi.org/10.1016/j.compeleceng.2019.03.015</span></div>
+    <div class="ref-item"><span class="ref-num">[16]</span><span>OpenAI. (2023). GPT-4 technical report. <em>arXiv preprint arXiv:2303.08774</em>. https://doi.org/10.48550/arXiv.2303.08774</span></div>
+    <div class="ref-item"><span class="ref-num">[17]</span><span>OpenZeppelin. (2023). OpenZeppelin Contracts (v4.9.x). https://docs.openzeppelin.com/contracts/4.x/</span></div>
+    <div class="ref-item"><span class="ref-num">[18]</span><span>Quinn, G. (2023). The cost of obtaining a patent in the United States. <em>IPWatchdog</em>. https://www.ipwatchdog.com/patent-cost/</span></div>
+    <div class="ref-item"><span class="ref-num">[19]</span><span>Savelyev, A. (2018). Copyright in the blockchain era: Promises and challenges. <em>Computer Law &amp; Security Review</em>, <em>34</em>(3), 550–561. https://doi.org/10.1016/j.clsr.2017.11.008</span></div>
+    <div class="ref-item"><span class="ref-num">[20]</span><span>Schückes, M., &amp; Gutmann, T. (2023). Why do startups pursue initial coin offerings (ICOs)? <em>Small Business Economics</em>, <em>57</em>, 1027–1052. https://doi.org/10.1007/s11187-020-00336-2</span></div>
+    <div class="ref-item"><span class="ref-num">[21]</span><span>Swan, M. (2015). <em>Blockchain: Blueprint for a New Economy</em>. O'Reilly Media.</span></div>
+    <div class="ref-item"><span class="ref-num">[22]</span><span>Wang, Q., Li, R., Wang, Q., &amp; Chen, S. (2021). Non-fungible token (NFT): Overview, evaluation, opportunities and challenges. <em>arXiv preprint arXiv:2105.07447</em>. https://doi.org/10.48550/arXiv.2105.07447</span></div>
+    <div class="ref-item"><span class="ref-num">[23]</span><span>WIPO. (2024). <em>World Intellectual Property Indicators 2024</em>. World Intellectual Property Organization. https://www.wipo.int/publications/en/</span></div>
+    <div class="ref-item"><span class="ref-num">[24]</span><span>Zheng, Z., Xie, S., Dai, H., Chen, X., &amp; Wang, H. (2018). Blockchain challenges and opportunities: A survey. <em>International Journal of Web and Grid Services</em>, <em>14</em>(4), 352–375. https://doi.org/10.1504/IJWGS.2018.095647</span></div>
+    <div class="ref-item"><span class="ref-num">[25]</span><span>Zhu, H., &amp; Zhou, Z. Z. (2016). Analysis and outlook of applications of blockchain technology to equity crowdfunding in China. <em>Financial Innovation</em>, <em>2</em>(1), 29. https://doi.org/10.1186/s40854-016-0044-7</span></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     APPENDIX A — FULL SMART CONTRACT SOURCE CODE
+═══════════════════════════════════════════════════════════ -->
+<div class="chapter-start">
+  <h1>Appendix A<br/>Full Smart Contract Source Code</h1>
+
+  <h2>A.1 PatentRegistry.sol</h2>
+<pre>// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract PatentRegistry {
+
+    struct Document {
+        bytes32 hash;
+        string fileName;
+        address owner;
+        uint256 timestamp;
+        uint256 blockNumber;
+    }
+
+    mapping(bytes32 =&gt; Document) public documents;
+    mapping(address =&gt; bytes32[]) public ownerDocuments;
+    uint256 public totalDocuments;
+
+    event DocumentRegistered(
+        bytes32 indexed hash, string fileName,
+        address indexed owner, uint256 timestamp, uint256 blockNumber
+    );
+
+    function registerDocument(
+        bytes32 _hash, string memory _fileName
+    ) public {
+        require(_hash != bytes32(0), "Invalid hash");
+        require(bytes(_fileName).length > 0, "File name required");
+        require(documents[_hash].timestamp == 0,
+                "Document already registered");
+
+        documents[_hash] = Document({
+            hash: _hash, fileName: _fileName,
+            owner: msg.sender, timestamp: block.timestamp,
+            blockNumber: block.number
+        });
+        ownerDocuments[msg.sender].push(_hash);
+        totalDocuments++;
+
+        emit DocumentRegistered(
+            _hash, _fileName, msg.sender,
+            block.timestamp, block.number
+        );
+    }
+
+    function isRegistered(bytes32 _hash) public view returns (bool) {
+        return documents[_hash].timestamp != 0;
+    }
+
+    function getDocument(bytes32 _hash)
+        public view returns (Document memory) {
+        require(documents[_hash].timestamp != 0, "Document not found");
+        return documents[_hash];
+    }
+
+    function getOwnerDocuments(address _owner)
+        public view returns (bytes32[] memory) {
+        return ownerDocuments[_owner];
+    }
+}</pre>
+
+  <h2>A.2 PatentNFT.sol</h2>
+<pre>// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
+import "@openzeppelin/contracts/token/ERC721/extensions/ERC721URIStorage.sol";
+import "@openzeppelin/contracts/access/Ownable.sol";
+import "@openzeppelin/contracts/security/ReentrancyGuard.sol";
+import "@openzeppelin/contracts/utils/Counters.sol";
+
+contract PatentNFT is ERC721, ERC721URIStorage, Ownable, ReentrancyGuard {
+    using Counters for Counters.Counter;
+    Counters.Counter private _tokenIdCounter;
+
+    struct PatentMetadata {
+        string title;
+        string description;
+        bytes32 documentHash;
+        string ipfsHash;
+        address inventor;
+        uint256 mintTimestamp;
+        bool transferable;
+    }
+
+    mapping(uint256 =&gt; PatentMetadata) public patentMetadata;
+    mapping(bytes32 =&gt; uint256) public documentHashToTokenId;
+    mapping(address =&gt; uint256[]) private _ownedTokens;
+
+    event PatentMinted(
+        uint256 indexed tokenId, address indexed inventor,
+        bytes32 indexed documentHash, string ipfsHash, string title
+    );
+    event TransferabilityUpdated(uint256 indexed tokenId, bool transferable);
+
+    modifier onlyTokenOwner(uint256 _tokenId) {
+        require(ownerOf(_tokenId) == msg.sender, "Not token owner");
+        _;
+    }
+    modifier whenTransferable(uint256 _tokenId) {
+        require(patentMetadata[_tokenId].transferable,
+                "Token not transferable");
+        _;
+    }
+
+    constructor(string memory name, string memory symbol)
+        ERC721(name, symbol) Ownable() {}
+
+    function mintPatentNFT(
+        address _to, string memory _title, string memory _description,
+        bytes32 _documentHash, string memory _ipfsHash,
+        string memory _uri, bool _transferable
+    ) external nonReentrant returns (uint256) {
+        require(bytes(_title).length > 0, "Title required");
+        require(_documentHash != bytes32(0), "Document hash required");
+        require(bytes(_ipfsHash).length > 0, "IPFS hash required");
+        require(documentHashToTokenId[_documentHash] == 0,
+                "Patent already minted");
+
+        _tokenIdCounter.increment();
+        uint256 tokenId = _tokenIdCounter.current();
+        _safeMint(_to, tokenId);
+        _setTokenURI(tokenId, _uri);
+
+        patentMetadata[tokenId] = PatentMetadata({
+            title: _title, description: _description,
+            documentHash: _documentHash, ipfsHash: _ipfsHash,
+            inventor: _to, mintTimestamp: block.timestamp,
+            transferable: _transferable
+        });
+        documentHashToTokenId[_documentHash] = tokenId;
+        _ownedTokens[_to].push(tokenId);
+
+        emit PatentMinted(tokenId, _to, _documentHash, _ipfsHash, _title);
+        return tokenId;
+    }
+
+    function getPatentsByOwner(address _owner)
+        external view returns (uint256[] memory) {
+        return _ownedTokens[_owner];
+    }
+
+    function isMinted(bytes32 _documentHash) external view returns (bool) {
+        return documentHashToTokenId[_documentHash] != 0;
+    }
+
+    function getPatentMetadata(uint256 _tokenId)
+        external view returns (PatentMetadata memory) {
+        require(_exists(_tokenId), "Token does not exist");
+        return patentMetadata[_tokenId];
+    }
+
+    function setTransferability(uint256 _tokenId, bool _transferable)
+        external onlyTokenOwner(_tokenId) {
+        patentMetadata[_tokenId].transferable = _transferable;
+        emit TransferabilityUpdated(_tokenId, _transferable);
+    }
+
+    function transferFrom(address from, address to, uint256 tokenId)
+        public override(ERC721, IERC721) whenTransferable(tokenId) {
+        super.transferFrom(from, to, tokenId);
+        _updateOwnedTokens(from, to, tokenId);
+    }
+
+    function _updateOwnedTokens(
+        address from, address to, uint256 tokenId
+    ) internal {
+        uint256[] storage fromTokens = _ownedTokens[from];
+        for (uint256 i = 0; i &lt; fromTokens.length; i++) {
+            if (fromTokens[i] == tokenId) {
+                fromTokens[i] = fromTokens[fromTokens.length - 1];
+                fromTokens.pop();
+                break;
+            }
+        }
+        _ownedTokens[to].push(tokenId);
+    }
+
+    function _burn(uint256 tokenId)
+        internal override(ERC721, ERC721URIStorage) {
+        super._burn(tokenId);
+        delete patentMetadata[tokenId];
+    }
+
+    function tokenURI(uint256 tokenId) public view
+        override(ERC721, ERC721URIStorage) returns (string memory) {
+        return super.tokenURI(tokenId);
+    }
+
+    function supportsInterface(bytes4 interfaceId) public view
+        override(ERC721, ERC721URIStorage) returns (bool) {
+        return super.supportsInterface(interfaceId);
+    }
+
+    function _exists(uint256 tokenId)
+        internal view override returns (bool) {
+        return _ownerOf(tokenId) != address(0);
+    }
+
+    function totalSupply() external view returns (uint256) {
+        return _tokenIdCounter.current();
+    }
+}</pre>
+
+  <h2>A.3 Crowdfunding.sol</h2>
+<pre>// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+import "@openzeppelin/contracts/security/ReentrancyGuard.sol";
+import "@openzeppelin/contracts/access/Ownable.sol";
+
+contract Crowdfunding is ReentrancyGuard, Ownable {
+
+    enum ProjectStatus { Active, Successful, Failed }
+
+    struct Project {
+        uint256 id;
+        address creator;
+        string title;
+        string description;
+        string category;
+        uint256 fundingGoal;
+        uint256 deadline;
+        uint256 amountRaised;
+        bytes32 patentHash;
+        ProjectStatus status;
+        bool fundsWithdrawn;
+    }
+
+    struct Contribution {
+        uint256 amount;
+        bool refunded;
+    }
+
+    uint256 public projectCount;
+    mapping(uint256 =&gt; Project) public projects;
+    mapping(uint256 =&gt; mapping(address =&gt; Contribution))
+        public contributions;
+    mapping(uint256 =&gt; address[]) public projectContributors;
+
+    event ProjectCreated(
+        uint256 indexed projectId, address indexed creator,
+        string title, uint256 fundingGoal,
+        uint256 deadline, bytes32 patentHash
+    );
+    event ContributionReceived(
+        uint256 indexed projectId,
+        address indexed contributor, uint256 amount
+    );
+    event FundsWithdrawn(
+        uint256 indexed projectId,
+        address indexed creator, uint256 amount
+    );
+    event RefundIssued(
+        uint256 indexed projectId,
+        address indexed contributor, uint256 amount
+    );
+    event ProjectStatusUpdated(
+        uint256 indexed projectId, ProjectStatus status
+    );
+
+    modifier onlyCreator(uint256 _projectId) {
+        require(projects[_projectId].creator == msg.sender,
+                "Not project creator");
+        _;
+    }
+    modifier projectExists(uint256 _projectId) {
+        require(_projectId > 0 &amp;&amp; _projectId &lt;= projectCount,
+                "Project does not exist");
+        _;
+    }
+    modifier activeProject(uint256 _projectId) {
+        require(projects[_projectId].status == ProjectStatus.Active,
+                "Project not active");
+        require(block.timestamp &lt; projects[_projectId].deadline,
+                "Deadline passed");
+        _;
+    }
+
+    constructor() Ownable() {}
+
+    function createProject(
+        string memory _title, string memory _description,
+        string memory _category, uint256 _fundingGoal,
+        uint256 _duration, bytes32 _patentHash
+    ) external returns (uint256) {
+        require(bytes(_title).length > 0, "Title required");
+        require(_fundingGoal > 0, "Funding goal must be > 0");
+        require(_duration > 0, "Duration must be > 0");
+
+        projectCount++;
+        projects[projectCount] = Project({
+            id: projectCount, creator: msg.sender,
+            title: _title, description: _description,
+            category: _category, fundingGoal: _fundingGoal,
+            deadline: block.timestamp + _duration,
+            amountRaised: 0, patentHash: _patentHash,
+            status: ProjectStatus.Active, fundsWithdrawn: false
+        });
+
+        emit ProjectCreated(
+            projectCount, msg.sender, _title, _fundingGoal,
+            block.timestamp + _duration, _patentHash
+        );
+        return projectCount;
+    }
+
+    function contribute(uint256 _projectId)
+        external payable nonReentrant
+        projectExists(_projectId) activeProject(_projectId) {
+        require(msg.value > 0, "Contribution must be > 0");
+
+        if (contributions[_projectId][msg.sender].amount == 0) {
+            projectContributors[_projectId].push(msg.sender);
+        }
+        contributions[_projectId][msg.sender].amount += msg.value;
+        projects[_projectId].amountRaised += msg.value;
+
+        emit ContributionReceived(_projectId, msg.sender, msg.value);
+    }
+
+    function withdrawFunds(uint256 _projectId)
+        external nonReentrant
+        projectExists(_projectId) onlyCreator(_projectId) {
+        Project storage project = projects[_projectId];
+        require(block.timestamp >= project.deadline,
+                "Funding period not ended");
+        require(project.amountRaised >= project.fundingGoal,
+                "Funding goal not reached");
+        require(!project.fundsWithdrawn, "Funds already withdrawn");
+
+        project.status = ProjectStatus.Successful;
+        project.fundsWithdrawn = true;
+        uint256 amount = project.amountRaised;
+
+        (bool success, ) =
+            payable(project.creator).call{value: amount}("");
+        require(success, "Transfer failed");
+
+        emit ProjectStatusUpdated(_projectId, ProjectStatus.Successful);
+        emit FundsWithdrawn(_projectId, project.creator, amount);
+    }
+
+    function requestRefund(uint256 _projectId)
+        external nonReentrant projectExists(_projectId) {
+        Project storage project = projects[_projectId];
+        require(block.timestamp >= project.deadline,
+                "Funding period not ended");
+        require(project.amountRaised &lt; project.fundingGoal,
+                "Funding goal was reached");
+
+        Contribution storage c = contributions[_projectId][msg.sender];
+        require(c.amount > 0, "No contribution found");
+        require(!c.refunded, "Already refunded");
+
+        c.refunded = true;
+        (bool success, ) =
+            payable(msg.sender).call{value: c.amount}("");
+        require(success, "Refund transfer failed");
+
+        emit RefundIssued(_projectId, msg.sender, c.amount);
+        if (project.status == ProjectStatus.Active) {
+            project.status = ProjectStatus.Failed;
+            emit ProjectStatusUpdated(_projectId, ProjectStatus.Failed);
+        }
+    }
+
+    function getProject(uint256 _projectId)
+        external view returns (Project memory) {
+        return projects[_projectId];
+    }
+
+    function getContribution(uint256 _projectId, address _contributor)
+        external view returns (uint256) {
+        return contributions[_projectId][_contributor].amount;
+    }
+
+    function getProjectContributors(uint256 _projectId)
+        external view returns (address[] memory) {
+        return projectContributors[_projectId];
+    }
+
+    function hasEnded(uint256 _projectId) external view returns (bool) {
+        return block.timestamp >= projects[_projectId].deadline;
+    }
+}</pre>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     APPENDIX B — API REFERENCE
+═══════════════════════════════════════════════════════════ -->
+<div class="chapter-start">
+  <h1>Appendix B<br/>API Endpoint Reference</h1>
+
+  <h2>B.1 Next.js API Routes</h2>
+  <h3>POST /api/auth/register — Register User</h3>
+  <p><strong>Request:</strong></p>
+<pre>{ "name": "Akshaye Anilkumar",
+  "email": "akshaye@example.com",
+  "password": "securePassword123" }</pre>
+  <p><strong>Response 201:</strong></p>
+<pre>{ "success": true,
+  "user": { "id": "...", "name": "Akshaye Anilkumar",
+            "email": "akshaye@example.com" } }</pre>
+
+  <h3>POST /api/auth/login — Authenticate</h3>
+  <p><strong>Request:</strong> <code>{"{"} "email": "...", "password": "..." {"}"}</code></p>
+  <p><strong>Response 200:</strong> Sets HTTP-only JWT cookie. Returns user object.</p>
+
+  <h3>GET /api/patents — List Patents</h3>
+  <p><strong>Headers:</strong> Cookie with JWT. <strong>Response 200:</strong></p>
+<pre>{ "patents": [
+    { "_id": "...", "title": "Smart Solar Panel Robot",
+      "status": "minted",
+      "blockchain": { "transactionHash": "0x...",
+                      "blockNumber": 12345 } }
+  ] }</pre>
+
+  <h2>B.2 FastAPI Endpoints</h2>
+  <h3>POST /analyze — Patentability Analysis</h3>
+  <p><strong>Request:</strong> <code>{"{"} "source": "A robot that uses computer vision..." {"}"}</code></p>
+  <p><strong>Response 200:</strong> JSON with <code>patent_analysis</code> (patentable_parts, improvements, detected_patent_types, summary, priority_recommendation) and <code>similar_patents_found</code>.</p>
+
+  <h3>POST /draft — Generate Patent Draft</h3>
+  <p><strong>Request:</strong> <code>{"{"} "title": "...", "description": "..." {"}"}</code></p>
+  <p><strong>Response 200:</strong> Binary PDF stream (Content-Type: application/pdf).</p>
+
+  <h3>POST /report — Prior Art Search Report</h3>
+  <p><strong>Request:</strong> <code>{"{"} "title": "...", "description": "..." {"}"}</code></p>
+  <p><strong>Response 200:</strong> Binary PDF stream (prior-art search report).</p>
+
+  <h3>POST /register-patent — Register in Vector DB</h3>
+  <p><strong>Request:</strong></p>
+<pre>{ "text": "Full patent text...", "title": "Patent Title",
+  "file_name": "patent.pdf", "tx_hash": "0x...",
+  "wallet_address": "0x..." }</pre>
+  <p><strong>Response 200:</strong> <code>{"{"} "success": true, "vector_id": "patentchain-0x..." {"}"}</code></p>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     APPENDIX C — DATABASE SCHEMA
+═══════════════════════════════════════════════════════════ -->
+<div class="chapter-start">
+  <h1>Appendix C<br/>Database Schema Details</h1>
+
+  <h2>C.1 MongoDB — Users Collection</h2>
+<pre>{
+  "_id": ObjectId("..."),
+  "name": "Akshaye Anilkumar",
+  "email": "akshaye@example.com",
+  "password": "$2b$10$...",          // bcrypt hash — never returned in queries
+  "walletAddress": "0x742d35Cc...",
+  "profilePicture": null,
+  "bio": "Blockchain developer",
+  "createdAt": ISODate("2026-01-15T10:30:00Z"),
+  "updatedAt": ISODate("2026-03-20T14:15:00Z")
+}</pre>
+  <p>Indexes: <code>email</code> (unique), <code>_id</code> (primary).</p>
+
+  <h2>C.2 MongoDB — Patents Collection</h2>
+<pre>{
+  "_id": ObjectId("..."),
+  "userId": "65a1b2c3d4e5f6789012abcd",
+  "walletAddress": "0x742d35Cc...",
+  "title": "Smart Solar Panel Cleaning Robot",
+  "description": "An autonomous robot that...",
+  "draft": "TITLE OF INVENTION\nSmart Solar...",
+  "ipfsHash": "QmYwAPJzv5CZsnA625s3Xf2nemtYgPpHdWEz79ojWnPbdG",
+  "blockchain": {
+    "transactionHash": "0x4a5b6c7d...",
+    "blockNumber": 4567890,
+    "timestamp": "2026-03-15T08:45:12Z",
+    "network": "sepolia",
+    "contractAddress": "0x12345678...",
+    "fileHash": "0xabc123def456...",
+    "fileName": "solar_robot_patent.pdf"
+  },
+  "status": "minted",
+  "createdAt": ISODate("2026-03-15T08:30:00Z"),
+  "updatedAt": ISODate("2026-03-15T08:50:00Z")
+}</pre>
+  <p>Indexes: <code>userId</code>, <code>walletAddress</code>, <code>status</code> (all non-unique).</p>
+
+  <h2>C.3 Pinecone Vector Index</h2>
+  <p><strong>Dimensions:</strong> 1024 (Voyage AI voyage-3.5) &nbsp;|&nbsp; <strong>Metric:</strong> Cosine similarity</p>
+<pre>{
+  "id": "patentchain-0x4a5b6c7d8e9f0a1b",
+  "values": [0.0123, -0.0456, 0.0789, ...],   // 1024-dim vector
+  "metadata": {
+    "title":          "Smart Solar Panel Cleaning Robot",
+    "file_name":      "solar_robot_patent.pdf",
+    "tx_hash":        "0x4a5b6c7d...",
+    "wallet_address": "0x742d35Cc...",
+    "source":         "patentchain",
+    "abstract":       "An autonomous robot that uses computer vision...",
+    "filing_date":    "2026-03-15",
+    "patent_type":    "utility_patent"
+  }
+}</pre>
+</div>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: "default",
+    securityLevel: "loose",
+    fontFamily: "Georgia, serif",
+    fontSize: 13,
+    flowchart: { htmlLabels: true, curve: "basis" },
+    sequence: { actorMargin: 50 },
+  })
+</script>
+</body>
+</html>

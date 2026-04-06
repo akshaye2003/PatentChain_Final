@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PatentChain — Thesis Documentation &amp; IEEE Draft</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --text: #1a1a1a;
+      --muted: #444;
+      --border: #ccc;
+      --code-bg: #f5f5f5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Georgia", "Times New Roman", serif;
+      font-size: 11pt;
+      line-height: 1.45;
+      color: var(--text);
+      max-width: 7.5in;
+      margin: 0 auto;
+      padding: 0.75in 0.6in;
+    }
+    h1 { font-size: 18pt; text-align: center; margin-top: 0; }
+    h2 { font-size: 14pt; border-bottom: 1px solid var(--border); padding-bottom: 0.2em; margin-top: 1.4em; page-break-after: avoid; }
+    h3 { font-size: 12pt; margin-top: 1.1em; page-break-after: avoid; }
+    h4 { font-size: 11pt; margin-top: 0.9em; }
+    p { margin: 0.5em 0; text-align: justify; }
+    ul, ol { margin: 0.4em 0 0.6em 1.2em; }
+    li { margin: 0.25em 0; }
+    table { border-collapse: collapse; width: 100%; font-size: 10pt; margin: 0.8em 0; }
+    th, td { border: 1px solid var(--border); padding: 0.35em 0.5em; text-align: left; vertical-align: top; }
+    th { background: #eee; }
+    code, pre { font-family: Consolas, "Courier New", monospace; font-size: 9.5pt; }
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      padding: 0.6em;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .subtitle { text-align: center; color: var(--muted); font-size: 11pt; margin-bottom: 2em; }
+    .toc { background: #fafafa; border: 1px solid var(--border); padding: 1em 1.2em; margin: 1.5em 0; }
+    .toc ul { list-style: none; margin: 0; padding: 0; }
+    .toc li { margin: 0.35em 0; }
+    .toc a { color: #0b57d0; text-decoration: none; }
+    .figure {
+      margin: 1.2em 0;
+      page-break-inside: avoid;
+      border: 1px solid #ddd;
+      padding: 0.75em;
+      background: #fff;
+    }
+    .figure-caption {
+      font-size: 10pt;
+      font-style: italic;
+      color: var(--muted);
+      margin-top: 0.6em;
+    }
+    .mermaid { text-align: center; }
+    .note { font-size: 10pt; color: var(--muted); border-left: 3px solid #888; padding-left: 0.75em; margin: 0.8em 0; }
+    .title-block { margin-bottom: 2.5em; }
+    @media print {
+      body { padding: 0.5in; }
+      h2 { page-break-before: auto; }
+      .figure { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="title-block">
+  <h1>PatentChain</h1>
+  <p class="subtitle">Technical documentation, system architecture, and IEEE-style thesis draft<br />
+  Generated from repository analysis — Machine learning (hosted APIs) + Ethereum (Hardhat)</p>
+</div>
+
+<div class="toc">
+  <strong>Contents</strong>
+  <ul>
+    <li><a href="#s1">1. Codebase summary</a></li>
+    <li><a href="#s2">2. Layered architecture (detailed)</a></li>
+    <li><a href="#s3">3. Figures and diagrams</a></li>
+    <li><a href="#s4">4. Module documentation</a></li>
+    <li><a href="#s5">5. Data flow and integration</a></li>
+    <li><a href="#s6">6. IEEE-format research paper draft</a></li>
+    <li><a href="#s7">7. References (IEEE style)</a></li>
+  </ul>
+</div>
+
+<h2 id="s1">1. Codebase summary</h2>
+
+<h3>1.1 Repository layout</h3>
+<table>
+  <tr><th>Area</th><th>Path</th><th>Role</th></tr>
+  <tr><td>Root</td><td><code>package.json</code></td><td>Workspaces: <code>frontend</code>, <code>backend</code>; scripts for dev and Hardhat deploy.</td></tr>
+  <tr><td>Frontend</td><td><code>frontend/</code></td><td>Next.js 15, React 19, Tailwind/Radix; <code>ethers</code> for wallet and contracts.</td></tr>
+  <tr><td>Blockchain</td><td><code>backend/</code></td><td>Hardhat, Solidity contracts, deploy scripts.</td></tr>
+  <tr><td>AI service</td><td><code>patent-ai/</code></td><td>FastAPI microservice (Groq LLM; optional Pinecone + Voyage).</td></tr>
+</table>
+
+<h3>1.2 Machine learning and AI (inference only)</h3>
+<p>There is <strong>no local model training</strong> in this repository (no PyTorch/TensorFlow training loops on bundled data). Intelligence is <strong>inference via hosted APIs</strong>:</p>
+<ul>
+  <li><strong>LLM:</strong> Groq-hosted <strong>Llama 3.3 70B</strong> (<code>llama-3.3-70b-versatile</code>) from <code>patent-ai/main.py</code> and <code>frontend/app/api/generate-patent/route.ts</code>.</li>
+  <li><strong>Retrieval:</strong> Optional <strong>Voyage AI</strong> embeddings (<code>voyage-3.5</code>, document mode) and <strong>Pinecone</strong> similarity search in <code>find_similar_patents()</code>. If keys or index are missing, retrieval returns empty and the LLM still runs.</li>
+  <li><strong>Images:</strong> <code>frontend/app/api/generate-image/route.ts</code> uses <strong>FAL</strong> (<code>fal-ai/flux-lora</code>) for generative image inference.</li>
+</ul>
+
+<h3>1.3 Blockchain</h3>
+<ul>
+  <li><strong>Contracts (Solidity ^0.8.20, OpenZeppelin):</strong> <code>PatentRegistry.sol</code> (document hash registry), <code>Crowdfunding.sol</code> (projects and contributions), <code>PatentNFT.sol</code> (ERC-721 with document hash and URI metadata).</li>
+  <li><strong>Tooling:</strong> Hardhat, <code>ethers</code> v6; local network <code>chainId</code> 31337, RPC <code>http://127.0.0.1:8545</code> per <code>frontend/lib/web3.ts</code>.</li>
+  <li><strong>Client integration:</strong> <code>web3.ts</code> exposes <code>registerDocument</code>, crowdfunding helpers, <code>mintPatentNFT</code>, etc.</li>
+  <li><strong>Mock API routes:</strong> <code>submit-to-blockchain/route.ts</code> and <code>contribute/route.ts</code> return synthetic transaction data (TODO in source); real registration uses wallet + contracts from the client.</li>
+</ul>
+
+<h3>1.4 Datasets</h3>
+<p>No training corpus is bundled. Prior-art context for prompts depends on metadata stored in the configured <strong>Pinecone</strong> index (ingestion is external). PDF paths can be read locally for <code>/analyze</code> when passed as <code>source</code>.</p>
+
+<h3>1.5 Key dependencies</h3>
+<p><strong>Python (<code>patent-ai/requirements.txt</code>):</strong> fastapi, uvicorn, openai, python-dotenv, reportlab, pinecone, voyageai, PyPDF2.</p>
+<p><strong>Frontend:</strong> next, react, ethers, jspdf, axios, etc.</p>
+<p><strong>Backend:</strong> hardhat, ethers, @openzeppelin/contracts, TypeScript toolchain.</p>
+
+<h2 id="s2">2. Layered architecture (detailed)</h2>
+
+<h3>2.1 Layer 0 — External actors and services</h3>
+<p>Users interact through a browser and an EIP-1193 wallet. Third-party APIs include Groq, Voyage, Pinecone, and FAL. Consensus is not implemented in-repo; execution targets a <strong>local Hardhat EVM</strong>.</p>
+
+<h3>2.2 Layer 1 — Presentation</h3>
+<p>Next.js App Router pages implement flows for drafting, crowdfunding, and patent management. API keys for Groq and FAL are kept server-side in Next API routes.</p>
+
+<h3>2.3 Layer 2 — Backend-for-frontend</h3>
+<p>Route handlers proxy LLM calls, optional PDF generation via jsPDF, image generation via FAL, and (for some paths) mock blockchain responses.</p>
+
+<h3>2.4 Layer 3 — Patent AI microservice</h3>
+<p>FastAPI exposes <code>/health</code>, <code>/analyze</code>, <code>/draft</code>, <code>/report</code>, <code>/pdf</code>. PDF extraction uses PyPDF2; outputs use ReportLab with USPTO-style section parsing for draft PDFs.</p>
+
+<h3>2.5 Layer 4 — Blockchain</h3>
+<p>Contracts enforce hash uniqueness in the registry, manage NFT metadata and transfer rules, and implement crowdfunding state transitions. The browser signs transactions; the node validates and executes them.</p>
+
+<h3>2.6 Integration between AI and chain</h3>
+<p>The LLM pipeline is <strong>logically separate</strong> from on-chain writes: generated text and analysis remain off-chain while <strong>cryptographic hashes</strong> (and NFT references) anchor integrity on-chain. The <code>generate-patent</code> route optionally POSTs to <code>http://localhost:8000/analyze</code> (10 s timeout) to attach structured analysis when the microservice is running.</p>
+
+<h2 id="s3">3. Figures and diagrams</h2>
+
+<div class="figure" id="fig1">
+  <h4>Fig. 1. System context</h4>
+  <div class="mermaid">
+flowchart LR
+  subgraph Actors[" "]
+    U[("Inventor / user")]
+    W[("Browser wallet EIP-1193")]
+  end
+  PC[["PatentChain Next.js + FastAPI + contracts"]]
+  subgraph External["External hosted services"]
+    GQ[Groq Llama 3.3 70B]
+    VA[Voyage embeddings]
+    PCN[Pinecone index]
+    FAL[FAL flux-lora]
+  end
+  CHAIN[("Local Hardhat EVM")]
+  U -->|HTTPS| PC
+  W -->|sign txs| PC
+  PC --> GQ
+  PC --> VA
+  PC --> PCN
+  PC --> FAL
+  PC -->|JSON-RPC| CHAIN
+  </div>
+  <p class="figure-caption">Fig. 1. System context: users and wallet interact with PatentChain; the platform calls hosted AI and vector services and a local EVM node.</p>
+</div>
+
+<div class="figure" id="fig2">
+  <h4>Fig. 2. Container view</h4>
+  <div class="mermaid">
+flowchart TB
+  subgraph UserEnv["User machine"]
+    BR[Web browser]
+    MW[MetaMask]
+  end
+  subgraph DevHost["Developer host"]
+    NX["Next.js server"]
+    PY["FastAPI patent-ai :8000"]
+    HH["Hardhat :8545"]
+  end
+  GQ[Groq API]
+  VA[Voyage]
+  PCN[Pinecone]
+  FAL[FAL API]
+  BR <-->|HTTP| NX
+  MW <-->|eth_sendTransaction| NX
+  NX -->|HTTPS| GQ
+  NX -.->|optional /analyze| PY
+  PY --> GQ
+  PY --> VA
+  PY --> PCN
+  NX --> FAL
+  NX <-->|ethers JsonRpcProvider| HH
+  NX -.->|mock routes| MOCK[("Synthetic tx")]
+  </div>
+  <p class="figure-caption">Fig. 2. Deployable units and protocols; dashed lines indicate optional FastAPI calls or mock blockchain endpoints.</p>
+</div>
+
+<div class="figure" id="fig3">
+  <h4>Fig. 3. Logical layers</h4>
+  <div class="mermaid">
+flowchart TB
+  subgraph L1["Presentation"]
+    PAGES[App pages]
+  end
+  subgraph L2["API BFF"]
+    R1[generate-patent]
+    R2[generate-pdf]
+    R3[generate-image]
+    R4[submit-to-blockchain mock]
+    R5[contribute mock]
+  end
+  subgraph L3["Patent AI"]
+    FA[FastAPI]
+    EMB[find_similar_patents]
+    LLM[Groq client]
+    PDF[ReportLab]
+  end
+  subgraph L4["Blockchain"]
+    REG[PatentRegistry]
+    CRF[Crowdfunding]
+    NFT[PatentNFT]
+  end
+  PAGES --> R1 & R2 & R3 & R4 & R5
+  R1 --> LLM
+  R1 -.-> FA
+  FA --> EMB
+  FA --> LLM
+  FA --> PDF
+  PAGES --> WEB3[web3.ts]
+  WEB3 --> REG & CRF & NFT
+  </div>
+  <p class="figure-caption">Fig. 3. Logical decomposition of the implemented system.</p>
+</div>
+
+<div class="figure" id="fig4">
+  <h4>Fig. 4. Sequence — patent draft and optional analysis</h4>
+  <div class="mermaid">
+sequenceDiagram
+  participant U as User
+  participant UI as Next.js UI
+  participant API as api/generate-patent
+  participant GQ as Groq
+  participant PY as FastAPI
+  participant VG as Voyage
+  participant PC as Pinecone
+  U->>UI: Submit disclosure
+  UI->>API: POST JSON
+  API->>GQ: chat completions
+  GQ-->>API: draft text
+  opt FastAPI up
+    API->>PY: POST /analyze
+    PY->>VG: embed voyage-3.5
+    VG-->>PY: vector
+    PY->>PC: query top_k
+    PC-->>PY: matches
+    PY->>GQ: JSON analysis prompt
+    GQ-->>PY: analysis JSON
+    PY-->>API: analysis payload
+  end
+  API-->>UI: draft plus optional analysis
+  </div>
+  <p class="figure-caption">Fig. 4. End-to-end draft generation with optional microservice analysis (Groq parameters include temperature 0.7 and max_tokens 4096 in the Next route).</p>
+</div>
+
+<div class="figure" id="fig5">
+  <h4>Fig. 5. Sequence — retrieval-augmented /analyze path</h4>
+  <div class="mermaid">
+sequenceDiagram
+  participant C as Client
+  participant A as POST /analyze
+  participant F as find_similar_patents
+  participant V as Voyage
+  participant P as Pinecone
+  participant L as Groq LLM
+  C->>A: AnalyzeRequest.source
+  alt PDF path
+    A->>A: PyPDF2 extract
+  end
+  A->>F: text slice
+  alt clients OK
+    F->>V: embed document
+    V-->>F: embedding
+    F->>P: query
+    P-->>F: matches
+  else
+    F-->>A: empty list
+  end
+  A->>L: prompt with context
+  L-->>A: JSON
+  A-->>C: similar_patents_found patent_analysis
+  </div>
+  <p class="figure-caption">Fig. 5. Optional RAG-style augmentation; empty retrieval yields an explicit &quot;no similar patents&quot; context string in the prompt.</p>
+</div>
+
+<div class="figure" id="fig6">
+  <h4>Fig. 6. Sequence — registerDocument on-chain</h4>
+  <div class="mermaid">
+sequenceDiagram
+  participant U as User
+  participant UI as UI web3.ts
+  participant W as Wallet
+  participant H as Hardhat EVM
+  participant C as PatentRegistry
+  U->>UI: Register hash
+  UI->>W: sign registerDocument
+  W-->>U: Approve
+  W->>H: transaction
+  H->>C: state update
+  C-->>H: receipt
+  H-->>UI: tx hash
+  </div>
+  <p class="figure-caption">Fig. 6. Client-side flow using ethers and the registry ABI (mock HTTP routes are separate and do not perform this call).</p>
+</div>
+
+<div class="figure" id="fig7">
+  <h4>Fig. 7. On-chain entity relationships (conceptual)</h4>
+  <div class="mermaid">
+erDiagram
+  DOCUMENT ||--o{ OWNER_LIST : ownerDocuments
+  DOCUMENT {
+    bytes32 hash
+    string fileName
+    address owner
+    uint256 timestamp
+    uint256 blockNumber
+  }
+  PATENT_TOKEN ||--|| PATENT_META : metadata
+  PATENT_META {
+    string title
+    bytes32 documentHash
+    string ipfsHash
+    address inventor
+    bool transferable
+  }
+  PROJECT ||--o{ CONTRIBUTION : map
+  PROJECT {
+    uint256 fundingGoal
+    uint256 amountRaised
+    bytes32 patentHash
+  }
+  </div>
+  <p class="figure-caption">Fig. 7. High-level mapping of main structs; exact field names match Solidity sources.</p>
+</div>
+
+<div class="figure" id="fig8">
+  <h4>Fig. 8. Data flow overview</h4>
+  <div class="mermaid">
+flowchart LR
+  subgraph Inputs
+    I1[Title and fields]
+    I2[PDF path]
+    I3[Document bytes]
+  end
+  subgraph Processing
+    P1[Compose disclosure]
+    P2[Groq LLM]
+    P3[Embed and query]
+    P4[JSON parse]
+    P5[ReportLab or jsPDF]
+    P6[ethers contracts]
+  end
+  subgraph Outputs
+    O1[Draft text]
+    O2[Analysis JSON]
+    O3[PDF]
+    O4[On-chain commitment]
+    O5[Image URLs]
+  end
+  I1 --> P1 --> P2 --> O1
+  P2 --> P5 --> O3
+  I1 --> P3 --> P4 --> O2
+  I2 --> P4
+  I3 --> P6 --> O4
+  I1 --> P6
+  I1 --> FAL2[FAL] --> O5
+  </div>
+  <p class="figure-caption">Fig. 8. Inputs, processing stages, and outputs aligned with the repository implementation.</p>
+</div>
+
+<h3>3.1 ASCII reference (containers)</h3>
+<pre>
++------------------+     HTTPS      +------------------+
+|  Browser (React) | &lt;------------&gt; |  Next.js server  |
++--------+---------+                +--------+---------+
+         |                                   |
+         | Wallet sign                       | Groq, FAL
+         v                                   v
++------------------+                +------------------+
+| MetaMask         |                | External APIs    |
++------------------+                +------------------+
+                                            |
++------------------+   optional    +------------------+
+| Hardhat :8545    | &lt;----------&gt; | FastAPI :8000    |
++------------------+                +------------------+
+</pre>
+
+<h2 id="s4">4. Module documentation</h2>
+<table>
+  <tr><th>Module</th><th>Purpose</th></tr>
+  <tr><td><code>patent-ai/main.py</code></td><td>FastAPI app; vector search helper; <code>/analyze</code>, <code>/draft</code>, <code>/report</code>, <code>/pdf</code>; ReportLab PDF builders.</td></tr>
+  <tr><td><code>frontend/app/api/generate-patent/route.ts</code></td><td>Server Groq call; optional <code>localhost:8000/analyze</code>; 60 s abort on LLM.</td></tr>
+  <tr><td><code>frontend/app/api/generate-pdf/route.ts</code></td><td>jsPDF fallback when Python <code>/pdf</code> unavailable; section-aware layout.</td></tr>
+  <tr><td><code>frontend/app/api/generate-image/route.ts</code></td><td>FAL flux-lora; requires <code>FAL_KEY</code>.</td></tr>
+  <tr><td><code>frontend/app/api/submit-to-blockchain/route.ts</code></td><td>Mock response (synthetic tx hash).</td></tr>
+  <tr><td><code>frontend/app/api/contribute/route.ts</code></td><td>Mock contribution processing.</td></tr>
+  <tr><td><code>frontend/lib/web3.ts</code></td><td>Network config, ABIs, <code>registerDocument</code>, crowdfunding, NFT helpers.</td></tr>
+  <tr><td><code>backend/contracts/*.sol</code></td><td>Registry, crowdfunding, ERC-721 patent NFT.</td></tr>
+  <tr><td><code>backend/scripts/deploy*.js</code></td><td>Deploy contracts to localhost.</td></tr>
+</table>
+
+<h2 id="s5">5. Data flow and integration</h2>
+<p><strong>Drafting:</strong> user input to Next API to Groq; optional FastAPI analysis; JSON to UI.</p>
+<p><strong>Report path:</strong> title + description to <code>/report</code>; optional Pinecone context; multi-step LLM sections; PDF stream response.</p>
+<p><strong>Protection:</strong> client-side hash and <code>registerDocument</code> (and related NFT/crowdfunding flows) via <code>web3.ts</code>.</p>
+
+<h2 id="s6">6. IEEE-format research paper draft</h2>
+
+<h3>Abstract</h3>
+<p>Patent preparation and prior-art reasoning are labor-intensive, while proof of disclosure timing and document integrity remain important for inventors and stakeholders. This work presents PatentChain, a prototype system that couples a web application with (i) large language model inference for patent drafting and structured patentability analysis, (ii) optional dense retrieval over a vector index to surface similar disclosures, and (iii) Solidity smart contracts on a local Ethereum Virtual Machine network for document hash registration, ERC-721-style patent representations, and crowdfunding primitives. The implementation uses Next.js and server-side API routes for LLM and image generation services, a FastAPI microservice integrating Groq-hosted Llama 3.3 70B with Voyage AI embeddings and Pinecone search when configured, and Hardhat-deployed contracts interacted with via ethers.js and a browser wallet. The architecture separates off-chain content generation from on-chain anchoring of cryptographic hashes. Certain HTTP endpoints simulate blockchain transactions for demonstration. The contribution is an end-to-end architectural blueprint and working prototype suitable for capstone evaluation, with discussion of limitations regarding legal validity of generated text, retrieval coverage, and deployment to public testnets.</p>
+<p><em>Index Terms</em> — Patents, large language models, vector databases, Ethereum, smart contracts, decentralized applications.</p>
+
+<h3>I. Introduction</h3>
+<p>Independent inventors and small teams face friction when formalizing inventions: drafting claims in appropriate legal-technical language, reasoning about novelty against prior art, and establishing a tamper-evident record of a disclosure. Generative AI can accelerate drafting but raises questions about factual grounding and traceability. Distributed ledgers can timestamp content commitments such as document hashes without exposing full documents.</p>
+<p><strong>Problem statement.</strong> A unified workflow is needed that assists with patent-oriented text generation and analysis, optionally retrieves similar disclosures from a curated index, and anchors integrity-related data on a blockchain.</p>
+<p><strong>Objectives.</strong> (1) Implement a modular system integrating LLM inference, optional vector retrieval, and EVM smart contracts; (2) provide user-facing flows for drafting and protection; (3) document limitations and a path toward testnet deployment and rigorous evaluation.</p>
+
+<h3>II. Literature review and research gaps</h3>
+<p>Prior work addresses NLP for prior-art retrieval, claim mapping, and patent classification. Blockchain literature discusses timestamping and tokenized IP representations. ERC-721 provides a standard interface for unique on-chain identifiers linked to off-chain metadata.</p>
+<p><strong>Gap.</strong> Few capstone-level systems combine LLM-based drafting, embedding retrieval over a maintainer-defined corpus, and multiple contract types in one inspectable codebase, with explicit distinction between mock and on-chain API paths.</p>
+
+<h3>III. System architecture and methodology</h3>
+<p><strong>III-A. Overview.</strong> PatentChain comprises a frontend, server routes, an optional Python microservice, and smart contracts on a local Hardhat network.</p>
+<p><strong>III-B. Off-chain intelligence.</strong> Draft generation uses Groq Llama 3.3 70B. Structured analysis may embed disclosures with Voyage and query Pinecone; results are injected into attorney-style prompts. Reports and drafts are rendered to PDF via ReportLab or jsPDF. Images may be generated via FAL.</p>
+<p><strong>III-C. On-chain layer.</strong> PatentRegistry stores hashes and metadata; PatentNFT mints ERC-721 tokens with document hash and URI fields; Crowdfunding manages project funding logic per contract design.</p>
+<p><strong>III-D. Integration pattern.</strong> Content remains off-chain; the wallet-enabled client submits transactions through ethers.js wrappers.</p>
+
+<h3>IV. Implementation details</h3>
+<p>Next.js 15 and React 19 implement the UI; ethers v6 connects to Hardhat. FastAPI uses PyPDF2 for PDF paths and the OpenAI-compatible client pointed at Groq. Hardhat compiles Solidity 0.8.20 with OpenZeppelin libraries. Mock routes in Next return synthetic transactions and should be disclosed in any formal evaluation.</p>
+
+<h3>V. Results and evaluation</h3>
+<p>The repository demonstrates integrated drafting, conditional retrieval augmentation, local contract deployment, and wallet-driven registry interaction where implemented in <code>web3.ts</code>. Quantitative legal-quality metrics are not claimed without a frozen corpus and expert review; authors may add latency and gas tables from measured runs.</p>
+
+<h3>VI. Conclusion and future work</h3>
+<p>PatentChain combines LLM assistance, optional vector retrieval, and EVM contracts for hashing, NFTs, and crowdfunding. Future work includes replacing mock routes with relayers or documenting client-only flows, testnet deployment, reproducible Pinecone ingestion, human evaluation, and stronger RAG guardrails.</p>
+
+<h2 id="s7">7. References (IEEE style — verify and extend)</h2>
+<ol>
+  <li>T. Brown et al., &quot;Language models are few-shot learners,&quot; in <em>Adv. Neural Inf. Process. Syst.</em>, 2020.</li>
+  <li>OpenAI, &quot;GPT-4 technical report,&quot; arXiv:2303.08774, 2023.</li>
+  <li>S. Nakamoto, &quot;Bitcoin: A peer-to-peer electronic cash system,&quot; 2008.</li>
+  <li>V. Buterin et al., &quot;Ethereum white paper,&quot; 2014.</li>
+  <li>W. Entriken et al., &quot;ERC-721: Non-fungible token standard,&quot; EIP-721, 2018.</li>
+  <li>OpenZeppelin, &quot;OpenZeppelin Contracts documentation,&quot; [Online]. Available: https://docs.openzeppelin.com/contracts/</li>
+  <li>Nomic Foundation, &quot;Hardhat documentation,&quot; [Online]. Available: https://hardhat.org/docs</li>
+  <li>Pinecone Systems, &quot;Pinecone vector database documentation,&quot; [Online]. Available: https://docs.pinecone.io/</li>
+  <li>Voyage AI, &quot;Voyage AI,&quot; [Online]. Available: https://www.voyageai.com/</li>
+  <li>Groq Inc., &quot;GroqCloud API documentation,&quot; [Online]. Available: https://console.groq.com/docs</li>
+</ol>
+
+<p class="note"><strong>Note:</strong> This PDF was generated from <code>docs/PatentChain-Full-Documentation.html</code>. Mermaid diagrams require JavaScript during rendering; the build script waits for diagram completion before printing.</p>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: "neutral",
+    flowchart: { useMaxWidth: true, htmlLabels: true },
+    sequence: { useMaxWidth: true },
+    securityLevel: "loose",
+  });
+</script>
+</body>
+</html>

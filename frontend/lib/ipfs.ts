@@ -6,9 +6,22 @@ const PINATA_SECRET_KEY = process.env.NEXT_PUBLIC_PINATA_SECRET_KEY || "";
 
 export interface IPFSUploadResult {
   ipfsHash: string;
+  metadataHash: string;
   documentHash: string;
+  normalizedTextHash?: string;
   pdfUrl: string;
   metadataUrl: string;
+}
+
+export interface PatentMetadataOptions {
+  normalizedTextHash?: string;
+  normalizedTextPreview?: string;
+  normalizedContentSource?: string;
+  versionMode?: "new" | "revision";
+  versionParentTokenId?: string;
+  versionParentPatentHash?: string;
+  versionParentTitle?: string;
+  versionNotes?: string;
 }
 
 /**
@@ -44,7 +57,8 @@ export async function generateDocumentHashFromFile(file: File): Promise<string> 
 export async function uploadToIPFS(
   file: File,
   patentTitle: string,
-  patentDescription: string
+  patentDescription: string,
+  options: PatentMetadataOptions = {}
 ): Promise<IPFSUploadResult> {
   if (!PINATA_API_KEY || !PINATA_SECRET_KEY) {
     throw new Error("Pinata credentials not configured. Check your .env.local file.");
@@ -93,15 +107,52 @@ export async function uploadToIPFS(
     description: patentDescription,
     image: `https://gateway.pinata.cloud/ipfs/${ipfsHash}`,
     external_url: `https://gateway.pinata.cloud/ipfs/${ipfsHash}`,
+    document: {
+      ipfsHash,
+      documentHash,
+      fileType: file.type || "application/pdf",
+    },
+    review: {
+      normalizedTextHash: options.normalizedTextHash || null,
+      normalizedContentSource: options.normalizedContentSource || null,
+      normalizedTextPreview: options.normalizedTextPreview || null,
+    },
+    versioning: {
+      mode: options.versionMode || "new",
+      parentTokenId: options.versionParentTokenId || null,
+      parentPatentHash: options.versionParentPatentHash || null,
+      parentTitle: options.versionParentTitle || null,
+      notes: options.versionNotes || null,
+    },
     attributes: [
       {
         trait_type: "Document Hash",
         value: documentHash,
       },
+      ...(options.normalizedTextHash
+        ? [
+            {
+              trait_type: "Normalized Content Hash",
+              value: options.normalizedTextHash,
+            },
+          ]
+        : []),
       {
         trait_type: "File Type",
         value: file.type || "application/pdf",
       },
+      {
+        trait_type: "Version Mode",
+        value: options.versionMode || "new",
+      },
+      ...(options.versionParentTokenId
+        ? [
+            {
+              trait_type: "Parent Token ID",
+              value: options.versionParentTokenId,
+            },
+          ]
+        : []),
       {
         trait_type: "Upload Date",
         value: new Date().toISOString(),
@@ -145,7 +196,9 @@ export async function uploadToIPFS(
 
   return {
     ipfsHash,
+    metadataHash,
     documentHash,
+    normalizedTextHash: options.normalizedTextHash,
     pdfUrl: `https://gateway.pinata.cloud/ipfs/${ipfsHash}`,
     metadataUrl: `https://gateway.pinata.cloud/ipfs/${metadataHash}`,
   };

@@ -3,6 +3,6 @@ uvicorn
 openai
 python-dotenv
 reportlab
-pinecone-client
+pinecone>=5.0.0
 voyageai
 PyPDF2

@@ -1,10 +1,15 @@
-import { BrowserProvider, Contract, ContractTransactionResponse, ethers, isAddress, JsonRpcSigner } from "ethers"
+import { BrowserProvider, Contract, ContractTransactionResponse, ethers, isAddress, JsonRpcSigner, JsonRpcProvider } from "ethers"
 
 export const SUPPORTED_NETWORKS = {
   localhost: {
     chainId: 31337,
     name: "Hardhat Local",
     rpcUrl: "http://127.0.0.1:8545",
+  },
+  sepolia: {
+    chainId: 11155111,
+    name: "Sepolia Testnet",
+    rpcUrl: process.env.NEXT_PUBLIC_RPC_URL_SEPOLIA || "https://ethereum-sepolia-rpc.publicnode.com",
   },
 } as const
 
@@ -381,6 +386,7 @@ export interface PatentNFT {
 export interface TransactionResult {
   txHash: string
   blockNumber: number
+  tokenId?: bigint | null
 }
 
 export interface DocumentRegistrationResult extends TransactionResult {
@@ -406,9 +412,9 @@ export function isValidAddress(address: string): boolean {
 
 export function getContractAddress(network: NetworkType = "localhost"): string {
   const envVar =
-    network === "localhost"
-      ? process.env.NEXT_PUBLIC_CONTRACT_ADDRESS_LOCAL
-      : process.env[`NEXT_PUBLIC_CONTRACT_ADDRESS_${network.toUpperCase()}`]
+    network === "sepolia"
+      ? process.env.NEXT_PUBLIC_CONTRACT_ADDRESS_SEPOLIA
+      : process.env.NEXT_PUBLIC_CONTRACT_ADDRESS_LOCAL
 
   if (!envVar) {
     throw new Error(`PatentRegistry contract address not found for network: ${network}`)
@@ -423,9 +429,9 @@ export function getContractAddress(network: NetworkType = "localhost"): string {
 
 export function getCrowdfundingContractAddress(network: NetworkType = "localhost"): string {
   const envVar =
-    network === "localhost"
-      ? process.env.NEXT_PUBLIC_CROWDFUNDING_CONTRACT_ADDRESS_LOCAL
-      : process.env[`NEXT_PUBLIC_CROWDFUNDING_CONTRACT_ADDRESS_${network.toUpperCase()}`]
+    network === "sepolia"
+      ? process.env.NEXT_PUBLIC_CROWDFUNDING_CONTRACT_ADDRESS_SEPOLIA
+      : process.env.NEXT_PUBLIC_CROWDFUNDING_CONTRACT_ADDRESS_LOCAL
 
   if (!envVar) {
     throw new Error(`Crowdfunding contract address not found for network: ${network}`)
@@ -440,9 +446,9 @@ export function getCrowdfundingContractAddress(network: NetworkType = "localhost
 
 export function getPatentNFTContractAddress(network: NetworkType = "localhost"): string {
   const envVar =
-    network === "localhost"
-      ? process.env.NEXT_PUBLIC_PATENT_NFT_CONTRACT_ADDRESS_LOCAL
-      : process.env[`NEXT_PUBLIC_PATENT_NFT_CONTRACT_ADDRESS_${network.toUpperCase()}`]
+    network === "sepolia"
+      ? process.env.NEXT_PUBLIC_PATENT_NFT_CONTRACT_ADDRESS_SEPOLIA
+      : process.env.NEXT_PUBLIC_PATENT_NFT_CONTRACT_ADDRESS_LOCAL
 
   if (!envVar) {
     throw new Error(`PatentNFT contract address not found for network: ${network}`)
@@ -593,8 +599,10 @@ async function getSigner(): Promise<JsonRpcSigner> {
   return provider.getSigner()
 }
 
-async function getReadOnlyProvider(): Promise<BrowserProvider> {
-  return getProvider()
+async function getReadOnlyProvider(): Promise<BrowserProvider | JsonRpcProvider> {
+  return new JsonRpcProvider(
+    process.env.NEXT_PUBLIC_RPC_URL_SEPOLIA || "https://ethereum-sepolia-rpc.publicnode.com"
+  )
 }
 
 export async function registerDocument(
@@ -943,6 +951,23 @@ export async function getUserContribution(
   }
 }
 
+export async function getProjectContributors(projectId: number | bigint, contractAddress: string): Promise<string[]> {
+  try {
+    if (!isValidAddress(contractAddress)) {
+      throw new Error(`Invalid contract address: ${contractAddress}`)
+    }
+
+    const provider = await getReadOnlyProvider()
+    const contract = new Contract(contractAddress, CROWDFUNDING_ABI, provider)
+    return (await contract.getProjectContributors(projectId)) as string[]
+  } catch (error) {
+    if (error instanceof Error) {
+      throw new Error(`Failed to get project contributors: ${error.message}`)
+    }
+    throw new Error("Failed to get project contributors: Unknown error")
+  }
+}
+
 export async function hasProjectEnded(projectId: number | bigint, contractAddress: string): Promise<boolean> {
   try {
     if (!isValidAddress(contractAddress)) {
@@ -1028,6 +1053,7 @@ export async function getTotalProjects(contractAddress: string): Promise<bigint>
 export async function mintPatentNFT(
   documentHash: string,
   ipfsHash: string,
+  metadataHash: string,
   title: string,
   description: string,
   isTransferable: boolean,
@@ -1051,6 +1077,10 @@ export async function mintPatentNFT(
       throw new Error("IPFS hash is required")
     }
 
+    if (!metadataHash) {
+      throw new Error("Metadata hash is required")
+    }
+
     if (!title.trim()) {
       throw new Error("Title is required")
     }
@@ -1063,7 +1093,7 @@ export async function mintPatentNFT(
       description,
       hexToBytes32(documentHash),
       ipfsHash,
-      `ipfs://${ipfsHash}`,
+      `ipfs://${metadataHash}`,
       isTransferable
     )) as ContractTransactionResponse
 
@@ -1072,7 +1102,24 @@ export async function mintPatentNFT(
       throw new Error("Transaction failed")
     }
 
-    return { txHash: tx.hash, blockNumber: receipt.blockNumber }
+    let mintedTokenId: bigint | null = null
+    for (const log of receipt.logs) {
+      try {
+        const parsedLog = contract.interface.parseLog({
+          topics: log.topics,
+          data: log.data,
+        })
+
+        if (parsedLog?.name === "PatentMinted") {
+          mintedTokenId = parsedLog.args.tokenId as bigint
+          break
+        }
+      } catch {
+        continue
+      }
+    }
+
+    return { txHash: tx.hash, blockNumber: receipt.blockNumber, tokenId: mintedTokenId }
   } catch (error) {
     if (error instanceof Error) {
       throw new Error(`Failed to mint Patent NFT: ${error.message}`)

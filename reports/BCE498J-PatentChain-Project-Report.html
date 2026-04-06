@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PatentChain — B.Tech Project Report (BCE498J)</title>
+  <style>
+    :root {
+      --text: #111;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Times New Roman", Times, serif;
+      font-size: 12pt;
+      line-height: 1.5;
+      color: var(--text);
+      max-width: 21cm;
+      margin: 0 auto;
+      padding: 1rem;
+      background: #f5f5f5;
+    }
+    @page {
+      size: A4;
+      margin: 2.54cm 2.54cm 2.54cm 3.81cm;
+    }
+    @page :first {
+      margin: 0;
+    }
+    @media print {
+      body {
+        background: white;
+        padding: 0;
+        max-width: none;
+      }
+      .no-print { display: none !important; }
+      .page-break { page-break-before: always; }
+      h1.chapter { page-break-before: always; }
+      h2.section { page-break-after: avoid; }
+      .cover-modern {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+    .print-hint {
+      background: #e8f4ff;
+      border: 1px solid #0066cc;
+      padding: 12px 16px;
+      margin-bottom: 1.5rem;
+      font-size: 11pt;
+    }
+    .cover, .title-page {
+      text-align: center;
+      min-height: 24cm;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 2cm 0;
+    }
+    .cover h1 { font-size: 18pt; font-weight: bold; margin: 0.5em 0; text-transform: uppercase; }
+    .cover .subtitle { font-size: 14pt; margin-top: 2cm; }
+    .cover .meta { margin-top: 1.5cm; font-size: 12pt; line-height: 1.8; }
+    .title-page h1 { font-size: 16pt; font-weight: bold; margin: 1em 0; }
+    h1.chapter {
+      font-size: 16pt;
+      font-weight: bold;
+      text-align: center;
+      margin-top: 0;
+      margin-bottom: 1em;
+    }
+    h2.section {
+      font-size: 14pt;
+      font-weight: normal;
+      text-transform: uppercase;
+      margin-top: 1.25em;
+      margin-bottom: 0.5em;
+    }
+    h3.subsection {
+      font-size: 12pt;
+      font-weight: normal;
+      text-transform: uppercase;
+      margin-top: 1em;
+      margin-bottom: 0.35em;
+    }
+    p { margin: 0 0 0.75em 0; text-align: justify; }
+    ul, ol { margin: 0 0 0.75em 1.25em; }
+    li { margin-bottom: 0.35em; }
+    .center { text-align: center; }
+    .sig-block { margin-top: 2.5cm; }
+    table { border-collapse: collapse; width: 100%; font-size: 11pt; margin: 1em 0; }
+    th, td { border: 1px solid #333; padding: 6px 8px; vertical-align: top; }
+    th { font-weight: bold; }
+    .toc a { text-decoration: none; color: inherit; }
+    .toc-entry { display: flex; justify-content: space-between; border-bottom: 1px dotted #999; margin: 0.35em 0; }
+    .placeholder { background: #fff3cd; padding: 0 4px; }
+    .roman-footer { text-align: center; margin-top: 2em; font-size: 11pt; }
+    caption { font-size: 10pt; text-align: left; margin-bottom: 0.35em; font-weight: bold; }
+    /* Modern cover — matches project cover (charcoal + lime, bold sans) */
+    .cover-modern {
+      background: #1a1a1a;
+      color: #c6e03f;
+      min-height: 297mm;
+      width: 210mm;
+      max-width: 100%;
+      margin: 0 auto 1rem;
+      padding: 2.2cm 1.8cm 2cm 2.2cm;
+      font-family: Inter, "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+      font-weight: 700;
+      text-transform: uppercase;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-sizing: border-box;
+    }
+    .cover-modern .cover-title {
+      font-size: 32pt;
+      line-height: 1.08;
+      letter-spacing: 0.04em;
+      max-width: 100%;
+      margin: 0;
+    }
+    .cover-modern .cover-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1.5rem;
+      font-size: 11pt;
+      line-height: 1.55;
+      letter-spacing: 0.06em;
+    }
+    .cover-modern .cover-students {
+      text-align: left;
+      flex: 1;
+    }
+    .cover-modern .cover-students div {
+      margin-bottom: 0.35em;
+    }
+    .cover-modern .cover-guide {
+      text-align: left;
+      flex: 0 0 auto;
+      max-width: 48%;
+    }
+    .cover-modern .cover-guide .label {
+      margin-bottom: 0.5em;
+    }
+    @media screen {
+      .cover-modern {
+        box-shadow: 0 4px 24px rgba(0,0,0,0.25);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="print-hint no-print">
+    <strong>How to get your PDF:</strong> Open this file in Chrome or Edge → Press <kbd>Ctrl+P</kbd> → Choose <strong>Save as PDF</strong> → Paper <strong>A4</strong> → Turn on <strong>Background graphics</strong> (required for the dark cover). Remaining <span class="placeholder">[yellow]</span> placeholders are for per-student declaration copies if needed.
+  </div>
+
+  <!-- COVER PAGE — text copied verbatim from team cover image (WhatsApp image 2026-03-25) -->
+  <section class="cover-modern">
+    <h1 class="cover-title">BLOCKCHAIN-ENABLED<br />AUTOMATED PATENT<br />MANAGEMENT AND<br />FUNDING SYSTEM</h1>
+    <div class="cover-bottom">
+      <div class="cover-students">
+        <div>AKSHAYE ANILKUMAR 22BAI1413</div>
+        <div>GIRISH ARAVINDAN 22BAI1449</div>
+        <div>IRENE ELSA ARUN 22BAI1417</div>
+      </div>
+      <div class="cover-guide">
+        <div class="label">GUIDE NAME:</div>
+        <div>DR.ASNATH VICTY</div>
+        <div>PHAMILA Y</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FORMAL COVER (VIT-style — follows template after art cover) -->
+  <section class="cover page-break">
+    <p style="font-size:11pt;margin-bottom:2cm;">A project report on</p>
+    <h1>PatentChain: AI-Assisted Patent Drafting and Blockchain-Backed Verification for Transparent Patent Crowdfunding</h1>
+    <p class="subtitle">Submitted in partial fulfillment for the award of the degree of<br />
+    Bachelor of Technology in Computer Science and<br />
+    Engineering (Cyber Physical Systems)</p>
+    <div class="meta">
+      <p>by</p>
+      <p><strong>Akshaye Anilkumar (22BAI1413)</strong></p>
+      <p><strong>Girish Aravindan (22BAI1449)</strong></p>
+      <p><strong>Irene Elsa Arun (22BAI1417)</strong></p>
+      <p style="margin-top:1.5cm;"><strong>SCHOOL OF COMPUTER SCIENCE AND ENGINEERING</strong></p>
+      <p><span class="placeholder">[MONTH, YEAR — e.g., April, 2026]</span></p>
+    </div>
+  </section>
+
+  <!-- TITLE PAGE (duplicate layout per template — adjust if your department uses a separate cover) -->
+  <section class="title-page page-break">
+    <p>A project report on</p>
+    <h1 style="text-transform:uppercase;font-size:15pt;">PatentChain: AI-Assisted Patent Drafting and Blockchain-Backed Verification for Transparent Patent Crowdfunding</h1>
+    <p style="margin-top:1.5cm;">Submitted in partial fulfillment for the award of the degree of<br />
+    Bachelor of Technology in Computer Science and<br />
+    Engineering (Cyber Physical Systems)</p>
+    <p style="margin-top:1cm;">by</p>
+    <p><strong>Akshaye Anilkumar (22BAI1413)</strong></p>
+    <p><strong>Girish Aravindan (22BAI1449)</strong></p>
+    <p><strong>Irene Elsa Arun (22BAI1417)</strong></p>
+    <p style="margin-top:1.5cm;"><strong>SCHOOL OF COMPUTER SCIENCE AND ENGINEERING</strong></p>
+    <p><span class="placeholder">[MONTH, YEAR]</span></p>
+  </section>
+
+  <!-- DECLARATION — one block per student (from cover image); print only your page or delete the other two before binding -->
+  <section class="page-break">
+    <h1 class="chapter">DECLARATION</h1>
+    <p><em>Each student submits individually: retain the declaration below that matches your name; remove the other two blocks.</em></p>
+
+    <h2 class="section" style="font-size:12pt;">For Akshaye Anilkumar (22BAI1413)</h2>
+    <p>I hereby declare that the thesis entitled <strong>“PatentChain: AI-Assisted Patent Drafting and Blockchain-Backed Verification for Transparent Patent Crowdfunding”</strong> submitted by <strong>Akshaye Anilkumar (22BAI1413)</strong>, for the award of the degree of Bachelor of Technology in Computer Science and Engineering, Vellore Institute of Technology, Chennai is a record of bonafide work carried out by me under the supervision of <strong>Dr. Asnath Victy</strong> and <strong>Phamila Y</strong>.</p>
+    <p>I further declare that the work reported in this thesis has not been submitted and will not be submitted, either in part or in full, for the award of any other degree or diploma in this institute or any other institute or university.</p>
+    <div class="sig-block">
+      <p>Place: Chennai</p>
+      <p>Date: <span class="placeholder">[DD/MM/YYYY]</span></p>
+      <p style="margin-top:2cm;">Signature of the Candidate</p>
+    </div>
+
+    <div class="page-break"></div>
+    <h2 class="section" style="font-size:12pt;">For Girish Aravindan (22BAI1449)</h2>
+    <p>I hereby declare that the thesis entitled <strong>“PatentChain: AI-Assisted Patent Drafting and Blockchain-Backed Verification for Transparent Patent Crowdfunding”</strong> submitted by <strong>Girish Aravindan (22BAI1449)</strong>, for the award of the degree of Bachelor of Technology in Computer Science and Engineering, Vellore Institute of Technology, Chennai is a record of bonafide work carried out by me under the supervision of <strong>Dr. Asnath Victy</strong> and <strong>Phamila Y</strong>.</p>
+    <p>I further declare that the work reported in this thesis has not been submitted and will not be submitted, either in part or in full, for the award of any other degree or diploma in this institute or any other institute or university.</p>
+    <div class="sig-block">
+      <p>Place: Chennai</p>
+      <p>Date: <span class="placeholder">[DD/MM/YYYY]</span></p>
+      <p style="margin-top:2cm;">Signature of the Candidate</p>
+    </div>
+
+    <div class="page-break"></div>
+    <h2 class="section" style="font-size:12pt;">For Irene Elsa Arun (22BAI1417)</h2>
+    <p>I hereby declare that the thesis entitled <strong>“PatentChain: AI-Assisted Patent Drafting and Blockchain-Backed Verification for Transparent Patent Crowdfunding”</strong> submitted by <strong>Irene Elsa Arun (22BAI1417)</strong>, for the award of the degree of Bachelor of Technology in Computer Science and Engineering, Vellore Institute of Technology, Chennai is a record of bonafide work carried out by me under the supervision of <strong>Dr. Asnath Victy</strong> and <strong>Phamila Y</strong>.</p>
+    <p>I further declare that the work reported in this thesis has not been submitted and will not be submitted, either in part or in full, for the award of any other degree or diploma in this institute or any other institute or university.</p>
+    <div class="sig-block">
+      <p>Place: Chennai</p>
+      <p>Date: <span class="placeholder">[DD/MM/YYYY]</span></p>
+      <p style="margin-top:2cm;">Signature of the Candidate</p>
+    </div>
+  </section>
+
+  <!-- CERTIFICATE -->
+  <section class="page-break">
+    <p class="center"><strong>School of Computer Science and Engineering</strong></p>
+    <h1 class="chapter">CERTIFICATE</h1>
+    <p>This is to certify that the report entitled <strong>“PatentChain: AI-Assisted Patent Drafting and Blockchain-Backed Verification for Transparent Patent Crowdfunding”</strong> is prepared and submitted by <strong>Akshaye Anilkumar (22BAI1413), Girish Aravindan (22BAI1449), and Irene Elsa Arun (22BAI1417)</strong> to Vellore Institute of Technology, Chennai, in partial fulfillment of the requirement for the award of the degree of Bachelor of Technology in Computer Science and Engineering is a bonafide record carried out under my guidance. <em>If your department requires one name per certificate, duplicate this page and list a single student on each copy.</em> The project fulfills the requirements as per the regulations of this University and in my opinion meets the necessary standards for submission. The contents of this report have not been submitted and will not be submitted either in part or in full, for the award of any other degree or diploma and the same is certified.</p>
+    <p style="margin-top:2cm;">Signature of the Guide:<br />
+    Name: <strong>Dr. Asnath Victy</strong> / <strong>Phamila Y</strong><br />
+    Date: _______________</p>
+    <p style="margin-top:1.5cm;">Signature of the Examiner &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Signature of the Examiner<br />
+    Name: _______________ &nbsp;&nbsp;&nbsp;&nbsp; Name: _______________<br />
+    Date: _______________ &nbsp;&nbsp;&nbsp;&nbsp; Date: _______________</p>
+    <p style="margin-top:1.5cm;">Approved by the Head of Department,<br />
+    (Computer Science with specialization in cyber physical system)<br />
+    Name: <span class="placeholder">Dr. Renuka Devi S</span> <em>(update if different)</em><br />
+    Date: _______________</p>
+    <p class="center" style="margin-top:1cm;">(Seal of SCHOOL YOU BELONG TO)</p>
+  </section>
+
+  <!-- EXTERNAL GUIDE CERTIFICATE — only if applicable -->
+  <section class="page-break">
+    <h1 class="chapter">CERTIFICATE BY EXTERNAL GUIDE</h1>
+    <p><em>Applicable only for PAT discontinued students — if applicable. Otherwise remove this page before submission.</em></p>
+    <p class="placeholder">[External guide certificate text, or delete this page.]</p>
+  </section>
+
+  <!-- ABSTRACT -->
+  <section class="page-break">
+    <h1 class="chapter">ABSTRACT</h1>
+    <p>Intellectual property protection and early-stage funding remain significant barriers for individual inventors and small teams. Traditional patent drafting is costly and slow, while conventional crowdfunding platforms offer limited cryptographic assurance that a disclosed invention or document existed in a particular form at a specific time. Decentralized ledgers and content-addressed storage can strengthen provenance and transparency, but integrating these technologies with usable inventor-facing workflows remains challenging.</p>
+    <p>This project presents <strong>PatentChain</strong>, a web-based system that combines <strong>AI-assisted patent draft generation</strong>, <strong>document integrity hashing (SHA-256)</strong>, <strong>decentralized file storage via IPFS</strong> (using Pinata as the pinning service), and <strong>Ethereum-compatible smart contracts</strong> (developed and tested in a local Hardhat environment) to register document commitments on-chain. The platform also supports a <strong>patent crowdfunding</strong> journey: inventors describe an invention, obtain a machine-generated draft for review, anchor evidence of the document hash on the blockchain, and present campaigns to prospective backers with clearer verification hooks than typical centralized campaigns.</p>
+    <p>The application is implemented as a <strong>Next.js</strong> front end with <strong>TypeScript</strong>, server routes for PDF generation and API orchestration, and client-side wallet interaction through <strong>ethers.js</strong>. Patent metadata and files are addressed on IPFS; the on-chain registry stores <code>bytes32</code> hashes, owner addresses, and timestamps, supporting queries for ownership and registration status. A complementary crowdfunding contract abstracts campaign creation and contributions for demonstration on local chains.</p>
+    <p>Evaluation is framed around functional goals: end-to-end draft generation, hash consistency, successful IPFS upload under valid credentials, and blockchain registration flows on the local network. The work acknowledges limitations: production deployment requires hardened key management, audited contracts, mainnet or testnet policy compliance, and legal review of AI-generated patent text. Contributions include an integrated prototype, a clear separation between off-chain content (IPFS) and on-chain commitments (hashes), and a roadmap for trustworthy patent crowdfunding.</p>
+    <p class="roman-footer">i</p>
+  </section>
+
+  <!-- ACKNOWLEDGEMENT -->
+  <section class="page-break">
+    <h1 class="chapter">ACKNOWLEDGEMENT</h1>
+    <p>It is my pleasure to express my sincere gratitude to <strong>Dr. Asnath Victy</strong> and <strong>Phamila Y</strong>, School of Computer Science and Engineering, Vellore Institute of Technology, Chennai, for guidance, encouragement, and constructive feedback throughout this project.</p>
+    <p>I thank the leadership and administration of Vellore Institute of Technology, Chennai, for providing an environment conducive to learning and research.</p>
+    <p>I express my thanks to <span class="placeholder">Dr. Renuka Devi S</span>, Head of the Department, B.Tech. Computer Science and Engineering (Cyber Physical Systems), and the project coordinators for their support.</p>
+    <p>I acknowledge the support of faculty, staff, family, and friends who helped me complete this work.</p>
+    <div class="sig-block">
+      <p>Place: <span class="placeholder">Chennai</span></p>
+      <p>Date: <span class="placeholder">[DD/MM/YYYY]</span></p>
+      <p style="margin-top:1cm;"><strong><span class="placeholder">[YOUR NAME]</span></strong> <em>(signatory only)</em></p>
+    </div>
+    <p class="roman-footer">ii</p>
+  </section>
+
+  <!-- TABLE OF CONTENTS -->
+  <section class="page-break toc">
+    <h1 class="chapter">CONTENTS</h1>
+    <div class="toc-entry"><span>CONTENTS</span><span>iii</span></div>
+    <div class="toc-entry"><span>LIST OF FIGURES</span><span>ix</span></div>
+    <div class="toc-entry"><span>LIST OF TABLES</span><span>x</span></div>
+    <div class="toc-entry"><span>LIST OF ACRONYMS</span><span>xi</span></div>
+    <p style="margin-top:1em;font-weight:bold;">CHAPTER 1 INTRODUCTION</p>
+    <div class="toc-entry"><span>1.1 BACKGROUND AND MOTIVATION</span><span>1</span></div>
+    <div class="toc-entry"><span>1.2 PROBLEM STATEMENT</span><span>2</span></div>
+    <div class="toc-entry"><span>1.3 OBJECTIVES</span><span>3</span></div>
+    <div class="toc-entry"><span>1.4 SCOPE AND LIMITATIONS</span><span>4</span></div>
+    <div class="toc-entry"><span>1.5 REPORT ORGANIZATION</span><span>5</span></div>
+    <p style="margin-top:1em;font-weight:bold;">CHAPTER 2 BACKGROUND AND LITERATURE REVIEW</p>
+    <div class="toc-entry"><span>2.1 INTRODUCTION</span><span>6</span></div>
+    <div class="toc-entry"><span>2.2 PATENTS, PRIOR ART, AND DRAFTING WORKFLOWS</span><span>7</span></div>
+    <div class="toc-entry"><span>2.3 BLOCKCHAIN AND CONTENT INTEGRITY</span><span>9</span></div>
+    <div class="toc-entry"><span>2.4 DECENTRALIZED STORAGE (IPFS)</span><span>10</span></div>
+    <div class="toc-entry"><span>2.5 CROWDFUNDING AND WEB3</span><span>11</span></div>
+    <div class="toc-entry"><span>2.6 RESEARCH GAPS</span><span>12</span></div>
+    <p style="margin-top:1em;font-weight:bold;">CHAPTER 3 SYSTEM DESIGN AND METHODOLOGY</p>
+    <div class="toc-entry"><span>3.1 INTRODUCTION</span><span>13</span></div>
+    <div class="toc-entry"><span>3.2 REQUIREMENTS</span><span>14</span></div>
+    <div class="toc-entry"><span>3.3 SYSTEM ARCHITECTURE</span><span>15</span></div>
+    <div class="toc-entry"><span>3.4 DATA AND SECURITY MODEL</span><span>17</span></div>
+    <div class="toc-entry"><span>3.5 SMART CONTRACT DESIGN</span><span>18</span></div>
+    <div class="toc-entry"><span>3.6 AI PATENT DRAFTING PIPELINE</span><span>19</span></div>
+    <p style="margin-top:1em;font-weight:bold;">CHAPTER 4 IMPLEMENTATION AND RESULTS</p>
+    <div class="toc-entry"><span>4.1 TECHNOLOGY STACK</span><span>20</span></div>
+    <div class="toc-entry"><span>4.2 MODULES IMPLEMENTED</span><span>21</span></div>
+    <div class="toc-entry"><span>4.3 TESTING AND OBSERVATIONS</span><span>24</span></div>
+    <div class="toc-entry"><span>4.4 DISCUSSION</span><span>25</span></div>
+    <p style="margin-top:1em;font-weight:bold;">CHAPTER 5 CHALLENGES AND MITIGATION</p>
+    <div class="toc-entry"><span>5.1 CHALLENGES FACED</span><span>26</span></div>
+    <div class="toc-entry"><span>5.2 SOLUTIONS AND WORKAROUNDS</span><span>27</span></div>
+    <p style="margin-top:1em;font-weight:bold;">CHAPTER 6 CONCLUSION AND FUTURE WORK</p>
+    <div class="toc-entry"><span>6.1 CONCLUSION</span><span>28</span></div>
+    <div class="toc-entry"><span>6.2 FUTURE WORK</span><span>29</span></div>
+    <p style="margin-top:1em;font-weight:bold;">REFERENCES</span>
+    <p style="margin-top:1em;font-weight:bold;">APPENDICES</p>
+    <p class="roman-footer"><em>Update page numbers in the TOC after final pagination in Word or your PDF tool.</em></p>
+    <p class="roman-footer">iii</p>
+  </section>
+
+  <!-- LIST OF FIGURES -->
+  <section class="page-break">
+    <h1 class="chapter">LIST OF FIGURES</h1>
+    <div class="toc-entry"><span>3.1 High-level system architecture of PatentChain</span><span>15</span></div>
+    <div class="toc-entry"><span>3.2 Data flow: invention input to on-chain hash commitment</span><span>16</span></div>
+    <div class="toc-entry"><span>4.1 Main user journeys (drafting, verification, crowdfunding)</span><span>22</span></div>
+    <p class="roman-footer">ix</p>
+  </section>
+
+  <!-- LIST OF TABLES -->
+  <section class="page-break">
+    <h1 class="chapter">LIST OF TABLES</h1>
+    <div class="toc-entry"><span>3.1 Comparison: centralized vs. hash-anchored document evidence</span><span>17</span></div>
+    <div class="toc-entry"><span>4.1 Technology stack summary</span><span>20</span></div>
+    <p class="roman-footer">x</p>
+  </section>
+
+  <!-- ACRONYMS -->
+  <section class="page-break">
+    <h1 class="chapter">LIST OF SYMBOLS, ABBREVIATIONS AND NOMENCLATURE</h1>
+    <table>
+      <tr><th>Acronym</th><th>Expansion</th></tr>
+      <tr><td>AI</td><td>Artificial Intelligence</td></tr>
+      <tr><td>API</td><td>Application Programming Interface</td></tr>
+      <tr><td>CID</td><td>Content Identifier (IPFS)</td></tr>
+      <tr><td>EVM</td><td>Ethereum Virtual Machine</td></tr>
+      <tr><td>IPFS</td><td>InterPlanetary File System</td></tr>
+      <tr><td>JSON</td><td>JavaScript Object Notation</td></tr>
+      <tr><td>NFT</td><td>Non-Fungible Token</td></tr>
+      <tr><td>PDF</td><td>Portable Document Format</td></tr>
+      <tr><td>SHA-256</td><td>Secure Hash Algorithm 256-bit</td></tr>
+      <tr><td>UI</td><td>User Interface</td></tr>
+      <tr><td>URI</td><td>Uniform Resource Identifier</td></tr>
+      <tr><td>Web3</td><td>Decentralized web using blockchain wallets and contracts</td></tr>
+    </table>
+    <p class="roman-footer">xi</p>
+  </section>
+
+  <!-- CHAPTER 1 -->
+  <section class="page-break">
+    <h1 class="chapter">CHAPTER 1<br />INTRODUCTION</h1>
+    <h2 class="section">1.1 BACKGROUND AND MOTIVATION</h2>
+    <p>Patents grant inventors exclusive rights over novel, useful, and non-obvious inventions, but the path from idea to filed application is often expensive and expertise-intensive. At the same time, inventors need capital to prototype, test, and commercialize. Crowdfunding has emerged as a popular alternative to traditional financing, yet centralized platforms may provide weak guarantees about when a document was created or whether it was altered after disclosure.</p>
+    <p>Blockchain systems offer append-only ledgers suitable for timestamped commitments to cryptographic hashes. Pairing hashes with decentralized storage (for example IPFS) allows large files to live off-chain while a compact, verifiable commitment remains on-chain. Meanwhile, large language models can accelerate first-pass drafting of technical descriptions—while still requiring human and legal review before any formal filing.</p>
+    <p><strong>PatentChain</strong> explores this convergence: a prototype platform for AI-assisted drafting, integrity-preserving document handling, and Web3-aware crowdfunding narratives grounded in verifiable hashes.</p>
+
+    <h2 class="section">1.2 PROBLEM STATEMENT</h2>
+    <p>Independent inventors face (i) high friction in producing structured patent-style documentation, (ii) difficulty proving document integrity and timeline to third parties without trusted intermediaries, and (iii) trust deficits in fundraising when claims about IP are hard to verify. The problem addressed is to design and implement an integrated web application that reduces drafting friction through AI, anchors document integrity using cryptographic hashes and smart contracts, stores artifacts on IPFS, and demonstrates crowdfunding flows compatible with wallet-based contributions—while clearly scoping legal and deployment limitations.</p>
+
+    <h2 class="section">1.3 OBJECTIVES</h2>
+    <ul>
+      <li>To study patent drafting workflows and the role of claims, description, and prior art awareness at a high level.</li>
+      <li>To implement a Next.js application with modules for patent drafting, blockchain proof, NFT gallery, crowdfunding, and inventor dashboards.</li>
+      <li>To integrate SHA-256 document hashing and IPFS upload (Pinata) for patent files and metadata.</li>
+      <li>To interface with Ethereum-style smart contracts (Patent Registry, Crowdfunding) using ethers.js on a local Hardhat network.</li>
+      <li>To evaluate the prototype against functional criteria: draft generation, upload, hash stability, and registry interaction.</li>
+    </ul>
+
+    <h2 class="section">1.4 SCOPE AND LIMITATIONS</h2>
+    <p><strong>Scope.</strong> The work covers a full-stack prototype, API routes for PDF and patent generation, IPFS pinning integration, and client-side blockchain calls. Demonstrations target local or controlled networks.</p>
+    <p><strong>Limitations.</strong> AI-generated text is not a substitute for a qualified patent attorney. Some API routes may use mock responses for blockchain submission during development; production requires real transactions, gas accounting, and security review. Pinata keys must be kept server-side in deployment. Regulatory compliance for securities and crowdfunding varies by jurisdiction and is outside the scope of this academic prototype.</p>
+
+    <h2 class="section">1.5 REPORT ORGANIZATION</h2>
+    <p>Chapter 2 reviews background concepts. Chapter 3 presents design and methodology. Chapter 4 describes implementation and results. Chapter 5 discusses challenges. Chapter 6 concludes and outlines future work. References follow APA style. Appendices may include screenshots and environment configuration.</p>
+  </section>
+
+  <!-- CHAPTER 2 -->
+  <section class="page-break">
+    <h1 class="chapter">CHAPTER 2<br />BACKGROUND AND LITERATURE REVIEW</h1>
+    <h2 class="section">2.1 INTRODUCTION</h2>
+    <p>Modern IP workflows combine legal doctrine, technical disclosure, and increasingly, software automation. Decentralized systems introduce new primitives—immutable logs, wallet-based identity, and programmable contracts—that can complement but not replace formal patent offices and professional review.</p>
+
+    <h2 class="section">2.2 PATENTS, PRIOR ART, AND DRAFTING WORKFLOWS</h2>
+    <p>A patent application typically includes a detailed description enabling a person skilled in the art to practice the invention, drawings where applicable, and claims that delimit legal boundaries. Prior art search and claim construction are specialized tasks. Natural language generation can assist with structuring sections and language polishing, but novelty and infringement analyses remain human-led in practice.</p>
+
+    <h2 class="section">2.3 BLOCKCHAIN AND CONTENT INTEGRITY</h2>
+    <p>Storing entire patent PDFs on-chain is costly. A standard pattern is to store <code>H(m)</code>, the hash of message <code>m</code> (the file), on-chain while distributing <code>m</code> through other channels. Any change to the file changes the hash, breaking consistency with the on-chain commitment. Ethereum smart contracts can expose functions such as <em>registerDocument(hash, fileName)</em> and views for verification.</p>
+
+    <h2 class="section">2.4 DECENTRALIZED STORAGE (IPFS)</h2>
+    <p>IPFS addresses content by cryptographic hash (CID). Pinning services (e.g., Pinata) maintain availability of content that would otherwise be garbage-collected if unpinned. PatentChain uses IPFS for durable links to PDFs and metadata JSON suitable for gallery or explorer presentation.</p>
+
+    <h2 class="section">2.5 CROWDFUNDING AND WEB3</h2>
+    <p>Token-based contributions and smart contracts can encode campaign rules transparently on-chain. Usability challenges include wallet onboarding, network fees, and contract security. PatentChain prototypes these ideas on local chains for education and demonstration.</p>
+
+    <h2 class="section">2.6 RESEARCH GAPS</h2>
+    <p>Few end-to-end student-accessible systems combine AI drafting UI, IPFS artifact management, and registry contracts in one cohesive patent-crowdfunding story. PatentChain addresses integration and workflow clarity rather than claiming novel cryptographic primitives.</p>
+  </section>
+
+  <!-- CHAPTER 3 -->
+  <section class="page-break">
+    <h1 class="chapter">CHAPTER 3<br />SYSTEM DESIGN AND METHODOLOGY</h1>
+    <h2 class="section">3.1 INTRODUCTION</h2>
+    <p>The methodology follows classical software engineering: requirements, architecture, component design, implementation, and evaluation. Security thinking is applied around keys, API routes, and hash verification, even within a prototype.</p>
+
+    <h2 class="section">3.2 REQUIREMENTS</h2>
+    <p><strong>Functional.</strong> Users submit invention descriptions; the system generates downloadable patent-style drafts (PDF); users upload documents for hashing; metadata and files are pinned to IPFS; wallet users register <code>bytes32</code> hashes on the Patent Registry; crowdfunding pages accept contributions in the demo environment.</p>
+    <p><strong>Non-functional.</strong> Responsive UI, TypeScript type safety where practical, separation of client and server secrets, and modular libraries for Web3 and IPFS.</p>
+
+    <h2 class="section">3.3 SYSTEM ARCHITECTURE</h2>
+    <p class="center"><strong>Figure 3.1 — High-level architecture (conceptual)</strong></p>
+    <p>Inventor Browser (Next.js/React) ↔ Next.js API Routes (PDF/AI/contact) ↔ External Services (LLM provider, Pinata IPFS) ↔ Ethereum JSON-RPC (Hardhat) ↔ Smart Contracts (Patent Registry, Crowdfunding). The browser holds wallet keys via MetaMask or similar; the server holds Pinata credentials.</p>
+    <p class="center"><strong>Figure 3.2 — Data flow</strong></p>
+    <p>Invention text → AI draft → PDF → SHA-256 → IPFS pin → CID/URI + hash → transaction to <em>registerDocument</em> → event log with owner and timestamp.</p>
+
+    <h2 class="section">3.4 DATA AND SECURITY MODEL</h2>
+    <p>Off-chain: PDFs and JSON metadata on IPFS. On-chain: hashes, owner address, timestamp, block number. Private keys never leave the user wallet in the intended design. API keys for Pinata must not be exposed to the browser in production builds.</p>
+    <caption>Table 3.1 — Centralized attestation vs. hash anchoring</caption>
+    <table>
+      <tr><th>Aspect</th><th>Centralized platform log</th><th>Hash on public chain + IPFS</th></tr>
+      <tr><td>Integrity evidence</td><td>Operator-controlled database</td><td>Cryptographic hash + replicated ledger</td></tr>
+      <tr><td>Availability of file</td><td>Vendor servers</td><td>IPFS pinning + gateways</td></tr>
+      <tr><td>Privacy</td><td>Configurable</td><td>Public chain reveals hash and metadata; avoid secret data in public JSON</td></tr>
+    </table>
+
+    <h2 class="section">3.5 SMART CONTRACT DESIGN</h2>
+    <p>The Patent Registry exposes <em>registerDocument(bytes32 hash, string fileName)</em>, <em>isRegistered</em>, <em>getDocument</em>, and enumeration of an owner’s documents. Events emit hash, file name, owner, timestamp, and block number for indexing. Crowdfunding contracts manage campaign structs and contributions for demo purposes.</p>
+
+    <h2 class="section">3.6 AI PATENT DRAFTING PIPELINE</h2>
+    <p>User input is validated, sent to a generation API, and structured into sections (title, field, background, summary, detailed description, claims). Output is rendered to PDF for download. The pipeline emphasizes traceability from user prompt to stored artifact on IPFS when the user proceeds to verification steps.</p>
+  </section>
+
+  <!-- CHAPTER 4 -->
+  <section class="page-break">
+    <h1 class="chapter">CHAPTER 4<br />IMPLEMENTATION AND RESULTS</h1>
+    <h2 class="section">4.1 TECHNOLOGY STACK</h2>
+    <caption>Table 4.1 — Technology stack</caption>
+    <table>
+      <tr><th>Layer</th><th>Technology</th></tr>
+      <tr><td>Front end</td><td>Next.js (App Router), React, TypeScript, Tailwind CSS, shadcn/ui</td></tr>
+      <tr><td>Web3</td><td>ethers.js v6, MetaMask (typical), Hardhat local chain</td></tr>
+      <tr><td>Storage</td><td>IPFS via Pinata REST API</td></tr>
+      <tr><td>Integrity</td><td>SHA-256 (Node crypto in server utilities)</td></tr>
+      <tr><td>Back end routes</td><td>Next.js Route Handlers (<code>app/api/...</code>)</td></tr>
+    </table>
+
+    <h2 class="section">4.2 MODULES IMPLEMENTED</h2>
+    <p><strong>Landing and navigation.</strong> Public pages communicate value proposition: AI drafting, blockchain verification, transparent crowdfunding.</p>
+    <p><strong>Patent drafting.</strong> Forms capture invention details; API integrates with an LLM service to return structured patent-style content; PDF export via dedicated route.</p>
+    <p><strong>Blockchain proof.</strong> User uploads or selects documents; hashes computed; optional mock or real submission flow; exploration of transaction receipts.</p>
+    <p><strong>My patents / NFT gallery.</strong> Presentation of tokenized or metadata-rich patent assets where implemented.</p>
+    <p><strong>Crowdfunding.</strong> Campaign creation and contribution UI wired to contract ABIs in <code>web3.ts</code>.</p>
+    <p class="center"><strong>Figure 4.1 — User journeys</strong> (refer to live site: Drafting → Proof → Campaign → Funding)</p>
+
+    <h2 class="section">4.3 TESTING AND OBSERVATIONS</h2>
+    <p>Manual testing confirmed: navigation across modules, draft generation with valid API keys, PDF download, hash reproducibility for the same file bytes, IPFS upload success when Pinata credentials are configured, and contract calls on local Hardhat with deployed bytecode. Failure modes include missing environment variables, RPC unreachable, user rejection in wallet, and rate limits on external APIs.</p>
+
+    <h2 class="section">4.4 DISCUSSION</h2>
+    <p>The hash-and-IPFS pattern cleanly separates content volume from on-chain cost. The main trade-off is operational complexity (pinning, gateway reliability) versus centralized storage simplicity. AI drafts accelerate early documentation but must be labeled as non-legal advice in any deployment.</p>
+  </section>
+
+  <!-- CHAPTER 5 -->
+  <section class="page-break">
+    <h1 class="chapter">CHAPTER 5<br />CHALLENGES AND DISCUSSION</h1>
+    <h2 class="section">5.1 CHALLENGES FACED</h2>
+    <ul>
+      <li>Wallet connectivity and signer lifecycle across React renders.</li>
+      <li>Secure handling of Pinata keys across development and production.</li>
+      <li>Aligning mock blockchain routes with eventual real contract deployments.</li>
+      <li>Managing large PDFs and timeouts in serverless environments.</li>
+      <li>Explaining legal boundaries of AI-generated patent text to users.</li>
+    </ul>
+
+    <h2 class="section">5.2 SOLUTIONS AND WORKAROUNDS</h2>
+    <ul>
+      <li>Centralized Web3 helpers and ABIs in <code>lib/web3.ts</code> for consistent contract interfaces.</li>
+      <li>Server-side IPFS upload to keep secrets off the client.</li>
+      <li>Clear TODOs and mock responses for iterative demo without mainnet cost.</li>
+      <li>Streaming or chunking strategies where applicable for uploads.</li>
+      <li>UI copy and report disclaimers on professional review.</li>
+    </ul>
+  </section>
+
+  <!-- CHAPTER 6 -->
+  <section class="page-break">
+    <h1 class="chapter">CHAPTER 6<br />CONCLUSION AND FUTURE WORK</h1>
+    <h2 class="section">6.1 CONCLUSION</h2>
+    <p>PatentChain demonstrates a practical architecture for combining AI-generated patent drafts, SHA-256 integrity evidence, IPFS storage, and Ethereum-compatible registries, extended with crowdfunding interfaces. The prototype advances the goal of lowering early documentation friction while improving transparency hooks for backers. It does not replace legal counsel or official patent examination.</p>
+
+    <h2 class="section">6.2 FUTURE WORK</h2>
+    <ul>
+      <li>Deploy audited contracts to a public testnet or L2 with monitored relayers.</li>
+      <li>Replace mock blockchain routes with production signing strategies (e.g., sponsored transactions where appropriate).</li>
+      <li>Integrate structured prior-art search APIs and citation-backed claim suggestions.</li>
+      <li>Role-based access, encrypted IPFS layers, and optional zero-knowledge proofs for selective disclosure.</li>
+      <li>Formal usability study with inventors and investors; longitudinal security review.</li>
+    </ul>
+  </section>
+
+  <!-- REFERENCES -->
+  <section class="page-break">
+    <h1 class="chapter">REFERENCES</h1>
+    <p style="font-size:11pt;">(APA 7th edition style — verify each citation against your library requirements.)</p>
+    <p>Benet, J. (2014). <em>IPFS — Content addressed, versioned, P2P file system</em> (arXiv:1407.3561). arXiv. https://arxiv.org/abs/1407.3561</p>
+    <p>Nakamoto, S. (2008). Bitcoin: A peer-to-peer electronic cash system. https://bitcoin.org/bitcoin.pdf</p>
+    <p>Wood, G. (2014). Ethereum: A secure decentralised generalised transaction ledger (Yellow Paper). https://ethereum.github.io/yellowpaper/paper.pdf</p>
+    <p>World Intellectual Property Organization. (n.d.). Patent basics. https://www.wipo.int/patents/en/</p>
+    <p>Next.js Documentation. (n.d.). App Router. https://nextjs.org/docs</p>
+    <p>ethers.js Documentation. (n.d.). https://docs.ethers.org/v6/</p>
+    <p>Pinata Documentation. (n.d.). Pinning files to IPFS. https://docs.pinata.cloud/</p>
+  </section>
+
+  <!-- APPENDICES -->
+  <section class="page-break">
+    <h1 class="chapter">APPENDICES</h1>
+    <h2 class="section">APPENDIX A — ENVIRONMENT VARIABLES (EXAMPLE)</h2>
+    <p><span class="placeholder">[List non-secret variable names only in the submitted PDF if required; never commit real API keys.]</span> Typical keys: <code>NEXT_PUBLIC_PINATA_API_KEY</code>, <code>NEXT_PUBLIC_PINATA_SECRET_KEY</code> (prefer server-only secrets in production), LLM API keys, RPC URLs, contract addresses.</p>
+    <h2 class="section">APPENDIX B — SCREENSHOTS</h2>
+    <p><span class="placeholder">[Insert screenshots: home page, drafting flow, wallet connect, transaction confirmation, IPFS gateway link.]</span></p>
+    <h2 class="section">APPENDIX C — SMART CONTRACT INTERFACES (SUMMARY)</h2>
+    <p>Patent Registry: <em>registerDocument</em>, <em>isRegistered</em>, <em>getDocument</em>, <em>getOwnerDocuments</em>, <em>totalDocuments</em>, event <em>DocumentRegistered</em>. Crowdfunding: campaign lifecycle and contribution functions as defined in project ABIs.</p>
+  </section>
+
+</body>
+</html>

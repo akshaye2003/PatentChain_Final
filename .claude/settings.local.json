@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//c/Users/aksha/Downloads/**)",
+      "Bash(unzip -o patent-ai.zip -d patent-ai-extracted)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git push:*)"
+    ]
+  },
+  "enabledMcpjsonServers": [
+    "supabase",
+    "supabase-patentchain"
+  ],
+  "enableAllProjectMcpServers": true
+}

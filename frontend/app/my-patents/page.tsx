@@ -15,6 +15,13 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Separator } from "@/components/ui/separator"
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import {
   Shield,
   Upload,
   Wallet,
@@ -38,6 +45,8 @@ import { toast } from "@/hooks/use-toast"
 import {
   checkDocumentRegistered,
   connectWallet,
+  createProject,
+  getCrowdfundingContractAddress,
   getContractAddress,
   getDocumentInfo,
   getWalletAddress,
@@ -48,9 +57,12 @@ import {
   getPatentNFTContractAddress,
   getMintFee,
   isPatentMinted,
+  registerDocument,
+  switchNetwork,
   type PatentNFT,
 } from "@/lib/web3"
 import { uploadToIPFS, validatePatentFile, type IPFSUploadResult } from "@/lib/ipfs"
+import { useRouter } from "next/navigation"
 
 // Types
 interface NFTMetadata {
@@ -62,7 +74,20 @@ interface MintFormData {
   title: string
   description: string
   ipfsHash: string
+  metadataHash: string
   isTransferable: boolean
+}
+
+interface CrowdfundingFormData {
+  title: string
+  description: string
+  category: string
+  fundingGoal: string
+  durationDays: string
+  revenueSharePromise: string
+  proofSummary: string
+  useOfFunds: string
+  supporterTerms: string
 }
 
 interface DocumentProof {
@@ -75,7 +100,142 @@ interface DocumentProof {
   status: "pending" | "confirmed" | "failed"
 }
 
+interface NormalizedContentFingerprint {
+  normalizedText: string
+  normalizedTextHash: string
+  normalizedTextPreview: string
+  normalizedContentSource: "document-and-summary" | "summary-only"
+}
+
+interface PatentIntelligenceRecord {
+  tokenId?: string
+  patentHash: string
+  title: string
+  normalizedTextHash?: string
+  normalizedText?: string
+  normalizedTextPreview?: string
+  normalizedContentSource?: string
+  versionMode: "new" | "revision"
+  versionParentPatentHash?: string
+  versionParentTokenId?: string
+  versionParentTitle?: string
+  versionNotes?: string
+  createdAt: string
+}
+
+interface SimilarPatentWarning {
+  tokenId: bigint
+  patent: PatentNFT
+  similarity: number
+  matchLabel: string
+  intelligence?: PatentIntelligenceRecord
+}
+
+const PATENT_INTELLIGENCE_STORAGE_KEY = "patentchain-patent-intelligence"
+
+function normalizeText(value: string) {
+  return value.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((word) => word.length > 2)
+}
+
+function normalizeContentString(value: string) {
+  return normalizeText(value).join(" ")
+}
+
+function scoreSimilarity(title: string, description: string, patent: PatentNFT) {
+  const sourceTokens = new Set([...normalizeText(title), ...normalizeText(description)])
+  const patentTokens = new Set([...normalizeText(patent.title), ...normalizeText(patent.description || "")])
+
+  if (sourceTokens.size === 0 || patentTokens.size === 0) {
+    return 0
+  }
+
+  let overlap = 0
+  sourceTokens.forEach((token) => {
+    if (patentTokens.has(token)) {
+      overlap += 1
+    }
+  })
+
+  return overlap / Math.max(sourceTokens.size, patentTokens.size)
+}
+
+function scoreNormalizedTextSimilarity(source: string, candidate: string) {
+  const sourceTokens = new Set(source.split(" ").filter(Boolean))
+  const candidateTokens = new Set(candidate.split(" ").filter(Boolean))
+
+  if (sourceTokens.size === 0 || candidateTokens.size === 0) {
+    return 0
+  }
+
+  let overlap = 0
+  sourceTokens.forEach((token) => {
+    if (candidateTokens.has(token)) {
+      overlap += 1
+    }
+  })
+
+  return overlap / Math.max(sourceTokens.size, candidateTokens.size)
+}
+
+async function hashTextContent(value: string) {
+  const encoded = new TextEncoder().encode(value)
+  const hashBuffer = await crypto.subtle.digest("SHA-256", encoded)
+  const hashArray = Array.from(new Uint8Array(hashBuffer))
+  return `0x${hashArray.map((byte) => byte.toString(16).padStart(2, "0")).join("")}`
+}
+
+async function extractComparableTextFromFile(file: File) {
+  const isPlainText =
+    file.type.startsWith("text/") || /\.(txt|md|json|csv)$/i.test(file.name)
+
+  if (isPlainText) {
+    return (await file.text()).slice(0, 20000)
+  }
+
+  const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name)
+  if (!isPdf) {
+    return ""
+  }
+
+  const rawPdfText = await file.text()
+  const printableWords = rawPdfText
+    .replace(/[^\x20-\x7E]+/g, " ")
+    .match(/[A-Za-z][A-Za-z0-9-]{2,}/g)
+
+  return printableWords ? printableWords.slice(0, 4000).join(" ") : ""
+}
+
+async function buildNormalizedContentFingerprint(
+  file: File | null,
+  title: string,
+  description: string,
+): Promise<NormalizedContentFingerprint | null> {
+  const extractedText = file ? await extractComparableTextFromFile(file) : ""
+  const normalizedText = normalizeContentString([title, description, extractedText].filter(Boolean).join(" "))
+
+  if (!normalizedText) {
+    return null
+  }
+
+  return {
+    normalizedText,
+    normalizedTextHash: await hashTextContent(normalizedText),
+    normalizedTextPreview: normalizedText.slice(0, 260),
+    normalizedContentSource: extractedText ? "document-and-summary" : "summary-only",
+  }
+}
+
+function getNormalizedSourceLabel(source?: string) {
+  if (source === "document-and-summary") {
+    return "Built from the draft summary plus rough extractable document text."
+  }
+
+  return "Built from the patent title and description summary."
+}
+
 export default function MyPatentsPage() {
+  const router = useRouter()
+  const [activeTab, setActiveTab] = useState("gallery")
   // ============ Wallet State ============
   const [walletConnected, setWalletConnected] = useState(false)
   const [walletAddress, setWalletAddress] = useState("")
@@ -93,12 +253,27 @@ export default function MyPatentsPage() {
     title: "",
     description: "",
     ipfsHash: "",
+    metadataHash: "",
     isTransferable: true,
   })
   const [isMinting, setIsMinting] = useState(false)
   const [mintFee, setMintFee] = useState<bigint>(BigInt(0))
   const [isUploadingToIPFS, setIsUploadingToIPFS] = useState(false)
   const [ipfsUploadResult, setIpfsUploadResult] = useState<IPFSUploadResult | null>(null)
+  const [crowdfundingOpen, setCrowdfundingOpen] = useState(false)
+  const [selectedNFTForCrowdfunding, setSelectedNFTForCrowdfunding] = useState<NFTMetadata | null>(null)
+  const [isLaunchingCrowdfunding, setIsLaunchingCrowdfunding] = useState(false)
+  const [crowdfundingForm, setCrowdfundingForm] = useState<CrowdfundingFormData>({
+    title: "",
+    description: "",
+    category: "Blockchain",
+    fundingGoal: "",
+    durationDays: "30",
+    revenueSharePromise: "",
+    proofSummary: "",
+    useOfFunds: "",
+    supporterTerms: "",
+  })
 
   // ============ Protect Document State ============
   const [protectionFile, setProtectionFile] = useState<File | null>(null)
@@ -110,6 +285,23 @@ export default function MyPatentsPage() {
   const [verifyFile, setVerifyFile] = useState<File | null>(null)
   const [isVerifying, setIsVerifying] = useState(false)
   const [documentProof, setDocumentProof] = useState<DocumentProof | null>(null)
+  const [normalizedContentFingerprint, setNormalizedContentFingerprint] = useState<NormalizedContentFingerprint | null>(null)
+  const [isAnalyzingContent, setIsAnalyzingContent] = useState(false)
+  const [versionDecision, setVersionDecision] = useState<"undecided" | "new" | "revision">("undecided")
+  const [selectedVersionParentHash, setSelectedVersionParentHash] = useState("")
+  const [versionNotes, setVersionNotes] = useState("")
+  const [patentIntelligence, setPatentIntelligence] = useState<Record<string, PatentIntelligenceRecord>>(() => {
+    if (typeof window === "undefined") {
+      return {}
+    }
+
+    try {
+      return JSON.parse(window.localStorage.getItem(PATENT_INTELLIGENCE_STORAGE_KEY) ?? "{}")
+    } catch (error) {
+      console.error("Error loading patent intelligence:", error)
+      return {}
+    }
+  })
 
   // ============ Effects ============
   useEffect(() => {
@@ -122,6 +314,112 @@ export default function MyPatentsPage() {
       loadMintFee()
     }
   }, [walletConnected, walletAddress])
+
+  useEffect(() => {
+    let cancelled = false
+
+    const analyzeContent = async () => {
+      if (!selectedFile && !mintForm.title.trim() && !mintForm.description.trim()) {
+        setNormalizedContentFingerprint(null)
+        return
+      }
+
+      setIsAnalyzingContent(true)
+      try {
+        const fingerprint = await buildNormalizedContentFingerprint(selectedFile, mintForm.title, mintForm.description)
+        if (!cancelled) {
+          setNormalizedContentFingerprint(fingerprint)
+        }
+      } catch (error) {
+        console.error("Error analyzing patent content:", error)
+        if (!cancelled) {
+          setNormalizedContentFingerprint(null)
+        }
+      } finally {
+        if (!cancelled) {
+          setIsAnalyzingContent(false)
+        }
+      }
+    }
+
+    void analyzeContent()
+
+    return () => {
+      cancelled = true
+    }
+  }, [selectedFile, mintForm.title, mintForm.description])
+
+  useEffect(() => {
+    if (!ipfsUploadResult) {
+      return
+    }
+
+    setIpfsUploadResult(null)
+    setMintForm((prev) => ({
+      ...prev,
+      ipfsHash: "",
+      metadataHash: "",
+    }))
+  }, [mintForm.title, mintForm.description, versionDecision, selectedVersionParentHash, versionNotes])
+
+  const similarPatentWarnings: SimilarPatentWarning[] = ownedNFTs
+    .map((nft) => {
+      const intelligence = patentIntelligence[nft.patent.patentHash]
+      const summarySimilarity = scoreSimilarity(mintForm.title, mintForm.description, nft.patent)
+      const normalizedSimilarity = normalizedContentFingerprint
+        ? scoreNormalizedTextSimilarity(
+            normalizedContentFingerprint.normalizedText,
+            intelligence?.normalizedText || normalizeContentString(`${nft.patent.title} ${nft.patent.description || ""}`),
+          )
+        : 0
+      const exactNormalizedMatch = Boolean(
+        normalizedContentFingerprint?.normalizedTextHash &&
+          intelligence?.normalizedTextHash &&
+          normalizedContentFingerprint.normalizedTextHash === intelligence.normalizedTextHash,
+      )
+      const similarity = exactNormalizedMatch ? 1 : Math.max(summarySimilarity, normalizedSimilarity)
+
+      let matchLabel = "Possible duplicate"
+      if (exactNormalizedMatch) {
+        matchLabel = "Exact normalized content match"
+      } else if (similarity >= 0.55) {
+        matchLabel = "Likely revision"
+      }
+
+      return {
+        tokenId: nft.tokenId,
+        patent: nft.patent,
+        similarity,
+        matchLabel,
+        intelligence,
+      }
+    })
+    .filter((entry) => {
+      const exactNormalizedMatch =
+        normalizedContentFingerprint?.normalizedTextHash &&
+        entry.intelligence?.normalizedTextHash &&
+        normalizedContentFingerprint.normalizedTextHash === entry.intelligence.normalizedTextHash
+
+      return Boolean(exactNormalizedMatch || entry.similarity >= 0.3) && !nftMatchesCurrentHash(entry.patent, fileHash)
+    })
+    .sort((a, b) => b.similarity - a.similarity)
+    .slice(0, 3)
+
+  const selectedVersionParent =
+    ownedNFTs.find((nft) => nft.patent.patentHash === selectedVersionParentHash) ?? null
+  const hasExactNormalizedMatch = similarPatentWarnings.some((entry) => entry.matchLabel === "Exact normalized content match")
+
+  const persistPatentIntelligenceRecord = (record: PatentIntelligenceRecord) => {
+    setPatentIntelligence((prev) => {
+      const next = { ...prev, [record.patentHash]: record }
+
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem(PATENT_INTELLIGENCE_STORAGE_KEY, JSON.stringify(next))
+      }
+
+      return next
+    })
+  }
 
   // ============ Wallet Functions ============
   const checkWalletConnection = async () => {
@@ -170,7 +468,7 @@ export default function MyPatentsPage() {
   // ============ NFT Gallery Functions ============
   const loadMintFee = async () => {
     try {
-      const contractAddress = getPatentNFTContractAddress()
+      const contractAddress = getPatentNFTContractAddress("sepolia")
       const fee = await getMintFee(contractAddress)
       setMintFee(fee)
     } catch (error) {
@@ -183,7 +481,7 @@ export default function MyPatentsPage() {
 
     setIsLoadingNFTs(true)
     try {
-      const contractAddress = getPatentNFTContractAddress()
+      const contractAddress = getPatentNFTContractAddress("sepolia")
       const tokenIds = await getPatentsByOwner(walletAddress, contractAddress)
 
       const nfts: NFTMetadata[] = []
@@ -236,9 +534,46 @@ export default function MyPatentsPage() {
       setSelectedFile(file)
       setFileHash("")
       setIpfsUploadResult(null)
-      setMintForm(prev => ({ ...prev, ipfsHash: "" }))
+      setVersionDecision("undecided")
+      setSelectedVersionParentHash("")
+      setVersionNotes("")
+      setMintForm(prev => ({ ...prev, ipfsHash: "", metadataHash: "" }))
     }
   }, [])
+
+  const useProtectionProofForMint = (showToast: boolean = true) => {
+    if (!protectionProof) {
+      return
+    }
+
+    if (protectionFile) {
+      setSelectedFile(protectionFile)
+    }
+
+    setFileHash(protectionProof.fileHash)
+    setIpfsUploadResult(null)
+    setMintForm((prev) => ({
+      ...prev,
+      title: prev.title || protectionProof.fileName.replace(/\.[^/.]+$/, ""),
+      ipfsHash: "",
+      metadataHash: "",
+    }))
+    setVersionDecision("undecided")
+    setSelectedVersionParentHash("")
+    setVersionNotes("")
+    setActiveTab("register")
+
+    if (showToast) {
+      toast({
+        title: "Fingerprint Reused",
+        description: "Your protected document fingerprint has been carried into NFT registration.",
+      })
+    }
+  }
+
+  function nftMatchesCurrentHash(patent: PatentNFT, currentHash: string) {
+    return Boolean(currentHash) && patent.patentHash.toLowerCase() === `0x${currentHash}`.toLowerCase()
+  }
 
   const generateFileHash = async () => {
     if (!selectedFile) {
@@ -303,17 +638,67 @@ export default function MyPatentsPage() {
       return
     }
 
+    if (!normalizedContentFingerprint) {
+      toast({
+        title: "Content Review Still Loading",
+        description: "Wait for the normalized content fingerprint to finish generating before uploading.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    if (similarPatentWarnings.length > 0 && versionDecision === "undecided") {
+      toast({
+        title: "Review Required",
+        description: "Choose whether this filing is a new patent record or a revision before uploading to IPFS.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    if (hasExactNormalizedMatch && versionDecision !== "revision") {
+      toast({
+        title: "Revision Required",
+        description: "This filing matches a previous normalized content fingerprint. Link it as a revision instead of a new filing.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    if (versionDecision === "revision" && !selectedVersionParent) {
+      toast({
+        title: "Parent Patent Required",
+        description: "Select the earlier patent version you want to link this filing to.",
+        variant: "destructive",
+      })
+      return
+    }
+
     setIsUploadingToIPFS(true)
     try {
       const result = await uploadToIPFS(
         selectedFile,
         mintForm.title,
-        mintForm.description
+        mintForm.description,
+        {
+          normalizedTextHash: normalizedContentFingerprint.normalizedTextHash,
+          normalizedTextPreview: normalizedContentFingerprint.normalizedTextPreview,
+          normalizedContentSource: normalizedContentFingerprint.normalizedContentSource,
+          versionMode: versionDecision === "revision" ? "revision" : "new",
+          versionParentTokenId: selectedVersionParent?.tokenId.toString(),
+          versionParentPatentHash: selectedVersionParent?.patent.patentHash,
+          versionParentTitle: selectedVersionParent?.patent.title,
+          versionNotes: versionNotes.trim(),
+        },
       )
       
       setIpfsUploadResult(result)
       setFileHash(result.documentHash.slice(2))
-      setMintForm(prev => ({ ...prev, ipfsHash: result.ipfsHash }))
+      setMintForm(prev => ({
+        ...prev,
+        ipfsHash: result.ipfsHash,
+        metadataHash: result.metadataHash,
+      }))
       
       toast({
         title: "Upload Successful",
@@ -361,8 +746,62 @@ export default function MyPatentsPage() {
 
     if (!mintForm.ipfsHash.trim()) {
       toast({
-        title: "IPFS Hash Required",
-        description: "Please enter the IPFS hash for your patent document.",
+        title: "Patent File Hash Required",
+        description: "Please upload a file and get its IPFS hash first.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    if (!mintForm.metadataHash.trim()) {
+      toast({
+        title: "Metadata Hash Required",
+        description: "Please upload the NFT metadata JSON before minting.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    if (!normalizedContentFingerprint) {
+      toast({
+        title: "Content Review Missing",
+        description: "Generate the normalized content fingerprint before minting.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    if (similarPatentWarnings.length > 0 && versionDecision === "undecided") {
+      toast({
+        title: "Review Decision Required",
+        description: "Mark this filing as a new record or link it as a revision before minting.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    if (hasExactNormalizedMatch && versionDecision !== "revision") {
+      toast({
+        title: "Revision Required",
+        description: "This filing matches an existing normalized content fingerprint and cannot be minted as a brand-new patent record.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    if (versionDecision === "revision" && !selectedVersionParent) {
+      toast({
+        title: "Revision Parent Required",
+        description: "Choose the earlier patent that this version belongs to.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    if (ipfsUploadResult?.normalizedTextHash && ipfsUploadResult.normalizedTextHash !== normalizedContentFingerprint.normalizedTextHash) {
+      toast({
+        title: "Metadata Out Of Date",
+        description: "Your title, description, or review choice changed after upload. Upload to IPFS again before minting.",
         variant: "destructive",
       })
       return
@@ -370,7 +809,21 @@ export default function MyPatentsPage() {
 
     setIsMinting(true)
     try {
-      const contractAddress = getPatentNFTContractAddress()
+      const registryContractAddress = getContractAddress("sepolia")
+      const isProtected = await checkDocumentRegistered(fileHash, registryContractAddress)
+
+      if (!isProtected) {
+        toast({
+          title: "Protection Required",
+          description: "Protect this document on-chain before minting its NFT.",
+          variant: "destructive",
+        })
+        setIsMinting(false)
+        setActiveTab("protect")
+        return
+      }
+
+      const contractAddress = getPatentNFTContractAddress("sepolia")
 
       const alreadyMinted = await isPatentMinted(fileHash, contractAddress)
       if (alreadyMinted) {
@@ -386,6 +839,7 @@ export default function MyPatentsPage() {
       const result = await mintPatentNFT(
         fileHash,
         mintForm.ipfsHash,
+        mintForm.metadataHash,
         mintForm.title,
         mintForm.description,
         mintForm.isTransferable,
@@ -398,26 +852,189 @@ export default function MyPatentsPage() {
         description: `Transaction: ${result.txHash.slice(0, 10)}...`,
       })
 
+      const currentPatentHash = fileHash.startsWith("0x") ? fileHash : `0x${fileHash}`
+      persistPatentIntelligenceRecord({
+        tokenId: result.tokenId?.toString(),
+        patentHash: currentPatentHash,
+        title: mintForm.title,
+        normalizedTextHash: normalizedContentFingerprint.normalizedTextHash,
+        normalizedText: normalizedContentFingerprint.normalizedText,
+        normalizedTextPreview: normalizedContentFingerprint.normalizedTextPreview,
+        normalizedContentSource: normalizedContentFingerprint.normalizedContentSource,
+        versionMode: versionDecision === "revision" ? "revision" : "new",
+        versionParentPatentHash: selectedVersionParent?.patent.patentHash,
+        versionParentTokenId: selectedVersionParent?.tokenId.toString(),
+        versionParentTitle: selectedVersionParent?.patent.title,
+        versionNotes: versionNotes.trim(),
+        createdAt: new Date().toISOString(),
+      })
+
       // Reset form
       setSelectedFile(null)
       setFileHash("")
+      setIpfsUploadResult(null)
+      setNormalizedContentFingerprint(null)
+      setVersionDecision("undecided")
+      setSelectedVersionParentHash("")
+      setVersionNotes("")
       setMintForm({
         title: "",
         description: "",
         ipfsHash: "",
+        metadataHash: "",
         isTransferable: true,
       })
 
       await loadOwnedNFTs(true) // silent mode - don't show errors for burned tokens
     } catch (error) {
       console.error("Error minting NFT:", error)
-      toast({
-        title: "Minting Failed",
-        description: error instanceof Error ? error.message : "Failed to mint NFT",
-        variant: "destructive",
-      })
+      const errMsg = error instanceof Error ? error.message : ""
+      if (errMsg.includes("user rejected") || errMsg.includes("denied")) {
+        toast({ title: "Minting Cancelled", description: "You rejected the transaction in MetaMask.", variant: "destructive" })
+      } else if (errMsg.includes("Patent already minted") || errMsg.includes("already minted")) {
+        toast({ title: "Already Minted", description: "This patent has already been minted as an NFT.", variant: "destructive" })
+      } else if (errMsg.includes("insufficient funds")) {
+        toast({ title: "Insufficient Funds", description: "You don't have enough Sepolia ETH to cover gas fees.", variant: "destructive" })
+      } else if (errMsg.includes("Protection Required") || errMsg.includes("not registered")) {
+        toast({ title: "Protect First", description: "Register this document on the blockchain before minting.", variant: "destructive" })
+      } else {
+        toast({ title: "Minting Failed", description: errMsg || "Failed to mint NFT. Try again.", variant: "destructive" })
+      }
     } finally {
       setIsMinting(false)
+    }
+  }
+
+  const openCrowdfundingDialog = (nft: NFTMetadata) => {
+    setSelectedNFTForCrowdfunding(nft)
+    setCrowdfundingForm({
+      title: nft.patent.title,
+      description: nft.patent.description || "",
+      category: "Blockchain",
+      fundingGoal: "",
+      durationDays: "30",
+      revenueSharePromise: "",
+      proofSummary: `Patent NFT minted on-chain. Patent hash: ${nft.patent.patentHash}`,
+      useOfFunds: "",
+      supporterTerms: "",
+    })
+    setCrowdfundingOpen(true)
+  }
+
+  const handleLaunchCrowdfunding = async () => {
+    if (!walletConnected) {
+      toast({
+        title: "Wallet Not Connected",
+        description: "Please connect your wallet first.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    if (!selectedNFTForCrowdfunding) {
+      toast({
+        title: "Patent Not Selected",
+        description: "Choose a patent NFT before launching crowdfunding.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    if (!crowdfundingForm.title.trim() || !crowdfundingForm.description.trim() || !crowdfundingForm.category.trim()) {
+      toast({
+        title: "Missing Information",
+        description: "Title, description, and category are required.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    if (!crowdfundingForm.fundingGoal || Number.parseFloat(crowdfundingForm.fundingGoal) <= 0) {
+      toast({
+        title: "Invalid Goal",
+        description: "Enter a funding goal greater than 0 ETH.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    if (!crowdfundingForm.durationDays || Number.parseInt(crowdfundingForm.durationDays, 10) <= 0) {
+      toast({
+        title: "Invalid Duration",
+        description: "Enter a campaign duration greater than 0 days.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    setIsLaunchingCrowdfunding(true)
+    try {
+      const contractAddress = getCrowdfundingContractAddress("sepolia")
+      const durationSeconds = Number.parseInt(crowdfundingForm.durationDays, 10) * 24 * 60 * 60
+
+      const result = await createProject(
+        crowdfundingForm.title,
+        crowdfundingForm.description,
+        crowdfundingForm.category,
+        crowdfundingForm.fundingGoal,
+        durationSeconds,
+        selectedNFTForCrowdfunding.patent.patentHash,
+        contractAddress
+      )
+
+      const projectMetadata = {
+        patentHash: selectedNFTForCrowdfunding.patent.patentHash,
+        revenueSharePromise: crowdfundingForm.revenueSharePromise.trim(),
+        proofSummary: crowdfundingForm.proofSummary.trim(),
+        useOfFunds: crowdfundingForm.useOfFunds.trim(),
+        supporterTerms: crowdfundingForm.supporterTerms.trim(),
+        nftTitle: selectedNFTForCrowdfunding.patent.title,
+        ipfsHash: selectedNFTForCrowdfunding.patent.ipfsHash,
+        tokenURI: selectedNFTForCrowdfunding.patent.tokenURI,
+        createdAt: new Date().toISOString(),
+      }
+
+      const existingMetadata =
+        typeof window !== "undefined"
+          ? JSON.parse(window.localStorage.getItem("patentchain-crowdfunding-metadata") ?? "{}")
+          : {}
+
+      const metadataKey = result.projectId?.toString() ?? selectedNFTForCrowdfunding.patent.patentHash
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem(
+          "patentchain-crowdfunding-metadata",
+          JSON.stringify({
+            ...existingMetadata,
+            [metadataKey]: projectMetadata,
+          }),
+        )
+      }
+
+      toast({
+        title: "Crowdfunding Launched",
+        description: result.projectId
+          ? `Project #${result.projectId.toString()} created successfully.`
+          : `Transaction: ${result.txHash.slice(0, 10)}...`,
+      })
+
+      setCrowdfundingOpen(false)
+      router.push("/crowdfunding")
+    } catch (error) {
+      console.error("Error launching crowdfunding:", error)
+      const errMsg = error instanceof Error ? error.message : ""
+      if (errMsg.includes("user rejected") || errMsg.includes("denied")) {
+        toast({ title: "Cancelled", description: "You rejected the transaction in MetaMask.", variant: "destructive" })
+      } else if (errMsg.includes("insufficient funds")) {
+        toast({ title: "Insufficient Funds", description: "You need more Sepolia ETH to cover gas fees.", variant: "destructive" })
+      } else {
+        toast({
+          title: "Launch Failed",
+          description: errMsg || "Failed to create crowdfunding project",
+          variant: "destructive",
+        })
+      }
+    } finally {
+      setIsLaunchingCrowdfunding(false)
     }
   }
 
@@ -483,7 +1100,46 @@ export default function MyPatentsPage() {
 
     setIsSubmittingProtection(true)
     try {
-      const contractAddress = getContractAddress()
+      // Run similarity check against real patent database before registration
+      if (protectionFile) {
+        const fileText = await extractComparableTextFromFile(protectionFile)
+        if (fileText && fileText.length > 50) {
+          try {
+            const analyzeRes = await fetch("http://localhost:8000/analyze", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ source: fileText }),
+            })
+            if (analyzeRes.ok) {
+              const analyzeData = await analyzeRes.json()
+              const similarPatents: Array<{ similarity_score: number; title?: string }> = analyzeData.similar_patents_found || []
+              const topMatch = similarPatents[0]
+              if (topMatch && topMatch.similarity_score >= 0.85) {
+                toast({
+                  title: "Registration Blocked — Too Similar to Existing Patent",
+                  description: `Your document is ${Math.round(topMatch.similarity_score * 100)}% similar to "${topMatch.title || "an existing patent"}". This invention may not be novel enough for registration.`,
+                  variant: "destructive",
+                })
+                setIsSubmittingProtection(false)
+                return
+              }
+              if (topMatch && topMatch.similarity_score >= 0.70) {
+                toast({
+                  title: "High Similarity Warning",
+                  description: `${Math.round(topMatch.similarity_score * 100)}% similar to "${topMatch.title || "an existing patent"}". Proceeding with registration but review is recommended.`,
+                  variant: "destructive",
+                })
+              }
+            }
+          } catch {
+            // AI service unavailable — proceed without check
+            console.warn("Similarity check unavailable, proceeding with registration")
+          }
+        }
+      }
+
+      await switchNetwork(11155111) // Ensure MetaMask is on Sepolia
+      const contractAddress = getContractAddress("sepolia")
       const result = await registerDocument(protectionProof.fileHash, protectionProof.fileName, contractAddress)
 
       setProtectionProof((prev) =>
@@ -497,18 +1153,58 @@ export default function MyPatentsPage() {
           : null,
       )
 
+      // Upload to Pinecone so future similarity checks catch this patent
+      if (protectionFile) {
+        const fileText = await extractComparableTextFromFile(protectionFile)
+        if (fileText && fileText.length > 50) {
+          try {
+            await fetch("http://localhost:8000/register-patent", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                text: fileText,
+                title: protectionProof.fileName,
+                file_name: protectionProof.fileName,
+                tx_hash: result.txHash,
+                wallet_address: walletAddress || "",
+              }),
+            })
+          } catch {
+            console.warn("Failed to index patent in vector DB — blockchain record still saved")
+          }
+        }
+      }
+
+      useProtectionProofForMint(false)
+
       toast({
-        title: "Patent Protected",
-        description: `Transaction: ${result.txHash.slice(0, 10)}...`,
+        title: "Patent Protected on Sepolia",
+        description: `Tx: ${result.txHash.slice(0, 18)}... — View on Etherscan`,
       })
     } catch (error) {
       console.error("Error registering document:", error)
-      setProtectionProof((prev) => (prev ? { ...prev, status: "failed" } : null))
-      toast({
-        title: "Protection Failed",
-        description: error instanceof Error ? error.message : "Failed to register the document hash",
-        variant: "destructive",
-      })
+      const errMsg = error instanceof Error ? error.message : ""
+      if (errMsg.includes("Document already registered")) {
+        toast({
+          title: "Already Protected",
+          description: "This document is already registered on the blockchain. Your IP is secured.",
+        })
+        setProtectionProof((prev) => (prev ? { ...prev, status: "confirmed" } : null))
+      } else if (errMsg.includes("user rejected") || errMsg.includes("ACTION_REJECTED") || errMsg.includes("denied")) {
+        toast({
+          title: "Transaction Cancelled",
+          description: "You rejected the transaction in MetaMask. Try again and click Confirm.",
+          variant: "destructive",
+        })
+        setProtectionProof((prev) => (prev ? { ...prev, status: "pending" } : null))
+      } else {
+        setProtectionProof((prev) => (prev ? { ...prev, status: "failed" } : null))
+        toast({
+          title: "Protection Failed",
+          description: errMsg || "Failed to register the document hash",
+          variant: "destructive",
+        })
+      }
     } finally {
       setIsSubmittingProtection(false)
     }
@@ -540,7 +1236,7 @@ export default function MyPatentsPage() {
       const hashArray = Array.from(new Uint8Array(hashBuffer))
       const hashHex = hashArray.map((b) => b.toString(16).padStart(2, "0")).join("")
 
-      const registryAddress = getContractAddress()
+      const registryAddress = getContractAddress("sepolia")
       const isRegistered = await checkDocumentRegistered(hashHex, registryAddress)
 
       if (!isRegistered) {
@@ -748,7 +1444,7 @@ export default function MyPatentsPage() {
           </Card>
 
           {/* Tabs */}
-          <Tabs defaultValue="gallery" className="space-y-8">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8">
             <TabsList className="grid w-full grid-cols-4 lg:w-[680px] mx-auto">
               <TabsTrigger value="gallery" className="flex items-center gap-2">
                 <LayoutGrid className="h-4 w-4" />
@@ -835,6 +1531,26 @@ export default function MyPatentsPage() {
                           </div>
                         </div>
 
+                        {patentIntelligence[nft.patent.patentHash] && (
+                          <div className="rounded-lg border border-border bg-muted/20 p-3 text-sm space-y-1">
+                            <p className="font-medium text-foreground">
+                              {patentIntelligence[nft.patent.patentHash].versionMode === "revision"
+                                ? "Revision Linked"
+                                : "Original Filing"}
+                            </p>
+                            {patentIntelligence[nft.patent.patentHash].versionParentTitle && (
+                              <p className="text-muted-foreground">
+                                Parent: {patentIntelligence[nft.patent.patentHash].versionParentTitle}
+                              </p>
+                            )}
+                            {patentIntelligence[nft.patent.patentHash].normalizedTextHash && (
+                              <p className="font-mono text-xs text-muted-foreground break-all">
+                                {patentIntelligence[nft.patent.patentHash].normalizedTextHash}
+                              </p>
+                            )}
+                          </div>
+                        )}
+
                         <div className="flex gap-2 pt-2">
                           <Button 
                             variant="outline" 
@@ -857,9 +1573,13 @@ export default function MyPatentsPage() {
                             ) : (
                               <Copy className="h-3 w-3 mr-1" />
                             )}
-                            Copy Hash
+                            Copy Patent Fingerprint
                           </Button>
                         </div>
+                        <Button className="w-full" size="sm" onClick={() => openCrowdfundingDialog(nft)}>
+                          <Sparkles className="h-3 w-3 mr-1" />
+                          Launch Crowdfunding
+                        </Button>
                       </CardContent>
                     </Card>
                   ))}
@@ -877,10 +1597,51 @@ export default function MyPatentsPage() {
                       Register New Patent NFT
                     </CardTitle>
                     <CardDescription>
-                      Upload your patent document and mint it as an NFT on the blockchain.
+                      Review near-duplicates, upload your patent document to IPFS, and mint it as an NFT on the blockchain.
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-6">
+                    {protectionProof?.status === "confirmed" && (
+                      <>
+                        <Alert className="bg-primary/5 border-primary/20">
+                          <Shield className="h-4 w-4 text-primary" />
+                          <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <span>
+                              Reusing the protected document fingerprint from the `Protect` tab. Upload the same file to IPFS and mint the NFT with the same proof.
+                            </span>
+                            <Button variant="outline" size="sm" onClick={() => useProtectionProofForMint()}>
+                              Use Protected Fingerprint
+                            </Button>
+                          </AlertDescription>
+                        </Alert>
+                        <Separator />
+                      </>
+                    )}
+
+                    {protectionProof?.status !== "confirmed" && (
+                      <>
+                        <Alert>
+                          <Shield className="h-4 w-4" />
+                          <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <span>
+                              NFT minting now requires prior document protection. Protect the fingerprint on-chain first, then come back here to upload the file and metadata.
+                            </span>
+                            <Button variant="outline" size="sm" onClick={() => setActiveTab("protect")}>
+                              Go To Protect
+                            </Button>
+                          </AlertDescription>
+                        </Alert>
+                        <Separator />
+                      </>
+                    )}
+
+                    <Alert className="bg-amber-500/5 border-amber-500/20">
+                      <AlertCircle className="h-4 w-4 text-amber-500" />
+                      <AlertDescription>
+                        This protects the exact document fingerprint, not the invention idea by itself. If someone edits the PDF enough to create a new fingerprint, that new version can still be uploaded unless you also track versions and review similar submissions.
+                      </AlertDescription>
+                    </Alert>
+
                     {/* File Upload */}
                     <div className="space-y-2">
                       <Label htmlFor="patent-file">Patent Document (PDF)</Label>
@@ -892,7 +1653,7 @@ export default function MyPatentsPage() {
                         className="bg-background"
                       />
                       <p className="text-sm text-muted-foreground">
-                        Upload your patent PDF file. Max 10MB.
+                        Upload your patent PDF file. Max 50MB.
                       </p>
                     </div>
 
@@ -928,6 +1689,28 @@ export default function MyPatentsPage() {
                       </Alert>
                     )}
 
+                    {isAnalyzingContent ? (
+                      <Alert>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <AlertDescription>
+                          Generating normalized content fingerprint for duplicate-review checks...
+                        </AlertDescription>
+                      </Alert>
+                    ) : normalizedContentFingerprint ? (
+                      <Alert className="bg-primary/5 border-primary/20">
+                        <Hash className="h-4 w-4 text-primary" />
+                        <AlertDescription className="space-y-2">
+                          <p className="font-medium text-foreground">Normalized Content Fingerprint</p>
+                          <code className="block break-all rounded bg-background p-2 text-xs">
+                            {normalizedContentFingerprint.normalizedTextHash}
+                          </code>
+                          <p className="text-xs text-muted-foreground">
+                            {getNormalizedSourceLabel(normalizedContentFingerprint.normalizedContentSource)}
+                          </p>
+                        </AlertDescription>
+                      </Alert>
+                    ) : null}
+
                     <Separator />
 
                     {/* Patent Details */}
@@ -953,8 +1736,109 @@ export default function MyPatentsPage() {
                         />
                       </div>
 
+                      {similarPatentWarnings.length > 0 && (
+                        <Alert className="bg-amber-500/5 border-amber-500/20">
+                          <AlertCircle className="h-4 w-4 text-amber-500" />
+                          <AlertDescription className="space-y-2">
+                            <p className="font-medium text-foreground">
+                              Possible similar invention records found
+                            </p>
+                            <p className="text-sm text-muted-foreground">
+                              This is a lightweight title/description warning to catch near-duplicates or revised versions. It is not a legal determination.
+                            </p>
+                            <div className="space-y-1 text-sm">
+                              {similarPatentWarnings.map((entry) => (
+                                <div key={entry.tokenId.toString()} className="flex items-center justify-between gap-3 rounded-md border border-border bg-background/60 px-3 py-2">
+                                  <div className="min-w-0">
+                                    <p className="truncate font-medium text-foreground">{entry.patent.title}</p>
+                                    <p className="text-xs text-muted-foreground">
+                                      {entry.matchLabel}
+                                    </p>
+                                  </div>
+                                  <Badge variant="outline">
+                                    {Math.round(entry.similarity * 100)}% overlap
+                                  </Badge>
+                                </div>
+                              ))}
+                            </div>
+                          </AlertDescription>
+                        </Alert>
+                      )}
+
+                      {similarPatentWarnings.length > 0 && (
+                        <div className="space-y-3 rounded-lg border border-border bg-muted/20 p-4">
+                          <div>
+                            <p className="font-medium text-foreground">Version Review Decision</p>
+                            <p className="text-sm text-muted-foreground">
+                              Choose whether this filing is a brand-new record or a revision of an earlier patent.
+                            </p>
+                          </div>
+
+                          <div className="grid gap-2 sm:grid-cols-2">
+                            <Button
+                              type="button"
+                              variant={versionDecision === "new" ? "default" : "outline"}
+                              onClick={() => {
+                                setVersionDecision("new")
+                                setSelectedVersionParentHash("")
+                              }}
+                            >
+                              Treat As New Filing
+                            </Button>
+                            <Button
+                              type="button"
+                              variant={versionDecision === "revision" ? "default" : "outline"}
+                              onClick={() => setVersionDecision("revision")}
+                            >
+                              Link As Revision
+                            </Button>
+                          </div>
+
+                          {versionDecision === "revision" && (
+                            <div className="space-y-3">
+                              <div className="space-y-2">
+                                <Label>Select Previous Patent Version</Label>
+                                <div className="space-y-2">
+                                  {similarPatentWarnings.map((entry) => (
+                                    <Button
+                                      key={entry.tokenId.toString()}
+                                      type="button"
+                                      variant={selectedVersionParentHash === entry.patent.patentHash ? "default" : "outline"}
+                                      className="w-full justify-between"
+                                      onClick={() => setSelectedVersionParentHash(entry.patent.patentHash)}
+                                    >
+                                      <span className="truncate text-left">
+                                        Token #{entry.tokenId.toString()} {entry.patent.title}
+                                      </span>
+                                      <span className="ml-3 text-xs opacity-80">{entry.matchLabel}</span>
+                                    </Button>
+                                  ))}
+                                </div>
+                              </div>
+
+                              <div className="space-y-2">
+                                <Label htmlFor="version-notes">Version Notes</Label>
+                                <Textarea
+                                  id="version-notes"
+                                  rows={3}
+                                  value={versionNotes}
+                                  onChange={(e) => setVersionNotes(e.target.value)}
+                                  placeholder="Describe what changed in this revision: claims refined, prototype updated, added diagrams, narrower scope, and so on."
+                                />
+                              </div>
+                            </div>
+                          )}
+
+                          {versionDecision === "undecided" && (
+                            <p className="text-sm text-amber-600 dark:text-amber-400">
+                              Review is required before upload or minting because this filing looks similar to an existing record.
+                            </p>
+                          )}
+                        </div>
+                      )}
+
                       <div className="space-y-2">
-                        <Label htmlFor="ipfs-hash">IPFS Hash *</Label>
+                        <Label htmlFor="ipfs-hash">Patent File IPFS Hash *</Label>
                         <div className="flex gap-2">
                           <Input
                             id="ipfs-hash"
@@ -976,6 +1860,22 @@ export default function MyPatentsPage() {
                             <span className="ml-2">Upload</span>
                           </Button>
                         </div>
+                        <p className="text-xs text-muted-foreground">
+                          This points to the actual patent document or asset stored on IPFS.
+                        </p>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="metadata-hash">NFT Metadata IPFS Hash *</Label>
+                        <Input
+                          id="metadata-hash"
+                          value={mintForm.metadataHash}
+                          onChange={(e) => setMintForm(prev => ({ ...prev, metadataHash: e.target.value }))}
+                          placeholder="Qm... metadata JSON hash"
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          This points to the NFT metadata JSON that references the patent file and proof details.
+                        </p>
                       </div>
 
                       <div className="flex items-center gap-2">
@@ -997,7 +1897,7 @@ export default function MyPatentsPage() {
                     {/* Mint Button */}
                     <Button 
                       onClick={handleMintNFT} 
-                      disabled={isMinting || !walletConnected || !fileHash || !mintForm.title || !mintForm.ipfsHash}
+                      disabled={isMinting || !walletConnected || !fileHash || !mintForm.title || !mintForm.ipfsHash || !mintForm.metadataHash}
                       className="w-full"
                       size="lg"
                     >
@@ -1038,6 +1938,13 @@ export default function MyPatentsPage() {
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-6">
+                    <Alert className="bg-amber-500/5 border-amber-500/20">
+                      <AlertCircle className="h-4 w-4 text-amber-500" />
+                      <AlertDescription>
+                        Your document is SHA-256 hashed and registered on the Sepolia blockchain — creating an immutable, timestamped proof of existence. Before registration, AI-powered similarity search screens your invention against thousands of real patents to ensure novelty. Once registered, the record is permanent and publicly verifiable on Etherscan.
+                      </AlertDescription>
+                    </Alert>
+
                     <div className="space-y-2">
                       <Label htmlFor="protect-file">Select Patent Document</Label>
                       <Input
@@ -1111,7 +2018,7 @@ export default function MyPatentsPage() {
                         <div className="space-y-3">
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                             <div>
-                              <Label className="text-muted-foreground">File Name</Label>
+                              <Label className="text-muted-foreground">Document Name</Label>
                               <p>{protectionProof.fileName}</p>
                             </div>
                             <div>
@@ -1128,7 +2035,7 @@ export default function MyPatentsPage() {
                           </div>
 
                           <div>
-                            <Label className="text-xs">SHA-256 Hash</Label>
+                            <Label className="text-xs">Document Fingerprint</Label>
                             <div className="flex items-center gap-2 mt-1">
                               <code className="flex-1 bg-background p-2 rounded text-xs break-all">
                                 {protectionProof.fileHash}
@@ -1141,7 +2048,7 @@ export default function MyPatentsPage() {
 
                           {protectionProof.transactionHash && (
                             <div>
-                              <Label className="text-xs">Transaction Hash</Label>
+                              <Label className="text-xs">Blockchain Receipt</Label>
                               <div className="flex items-center gap-2 mt-1">
                                 <code className="flex-1 bg-background p-2 rounded text-xs break-all">
                                   {protectionProof.transactionHash}
@@ -1149,15 +2056,39 @@ export default function MyPatentsPage() {
                                 <Button size="icon" variant="outline" onClick={() => copyToClipboard(protectionProof.transactionHash!, "Transaction Hash")}>
                                   <Copy className="h-3 w-3" />
                                 </Button>
+                                <a
+                                  href={`https://sepolia.etherscan.io/tx/${protectionProof.transactionHash}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center justify-center h-8 w-8 rounded-md border border-input bg-background hover:bg-accent"
+                                  title="View on Etherscan"
+                                >
+                                  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                                </a>
                               </div>
+                              <a
+                                href={`https://sepolia.etherscan.io/tx/${protectionProof.transactionHash}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-xs text-primary hover:underline mt-1 inline-block"
+                              >
+                                View on Sepolia Etherscan →
+                              </a>
                             </div>
                           )}
 
                           {protectionProof.blockNumber && (
                             <div className="text-sm">
-                              <Label className="text-muted-foreground">Block Number</Label>
+                              <Label className="text-muted-foreground">Recorded In Block</Label>
                               <p>{protectionProof.blockNumber.toLocaleString()}</p>
                             </div>
+                          )}
+
+                          {protectionProof.status === "confirmed" && (
+                            <Button variant="outline" onClick={() => useProtectionProofForMint()}>
+                              <Sparkles className="mr-2 h-4 w-4" />
+                              Continue To NFT Registration
+                            </Button>
                           )}
                         </div>
                       </div>
@@ -1268,7 +2199,7 @@ export default function MyPatentsPage() {
                           </div>
 
                           <div className="pt-2">
-                            <Label className="text-xs">SHA-256 Hash</Label>
+                            <Label className="text-xs">Document Fingerprint</Label>
                             <div className="flex items-center gap-2 mt-1">
                               <code className="flex-1 bg-background p-2 rounded text-xs break-all">
                                 {documentProof.fileHash}
@@ -1297,6 +2228,152 @@ export default function MyPatentsPage() {
           </Tabs>
         </div>
       </section>
+
+      <Dialog open={crowdfundingOpen} onOpenChange={setCrowdfundingOpen}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Launch Crowdfunding</DialogTitle>
+            <DialogDescription>
+              Turn this patent NFT into a live funding campaign.
+            </DialogDescription>
+          </DialogHeader>
+
+          {selectedNFTForCrowdfunding && (
+            <div className="space-y-4">
+              <div className="rounded-lg border border-border bg-muted/30 p-3 text-sm">
+                <p className="font-medium">{selectedNFTForCrowdfunding.patent.title}</p>
+                <p className="text-muted-foreground font-mono text-xs mt-1 break-all">
+                  {selectedNFTForCrowdfunding.patent.patentHash}
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="crowdfunding-title">Project Title</Label>
+                <Input
+                  id="crowdfunding-title"
+                  value={crowdfundingForm.title}
+                  onChange={(e) => setCrowdfundingForm((prev) => ({ ...prev, title: e.target.value }))}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="crowdfunding-description">Description</Label>
+                <Textarea
+                  id="crowdfunding-description"
+                  rows={4}
+                  value={crowdfundingForm.description}
+                  onChange={(e) => setCrowdfundingForm((prev) => ({ ...prev, description: e.target.value }))}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="crowdfunding-category">Category</Label>
+                <Input
+                  id="crowdfunding-category"
+                  value={crowdfundingForm.category}
+                  onChange={(e) => setCrowdfundingForm((prev) => ({ ...prev, category: e.target.value }))}
+                  placeholder="AI, Blockchain, Robotics..."
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="crowdfunding-revenue-share">Revenue-Share Promise (Optional)</Label>
+                <Textarea
+                  id="crowdfunding-revenue-share"
+                  rows={3}
+                  value={crowdfundingForm.revenueSharePromise}
+                  onChange={(e) => setCrowdfundingForm((prev) => ({ ...prev, revenueSharePromise: e.target.value }))}
+                  placeholder="Example: Supporters at this tier will be eligible for 5% of future licensing revenue via an off-chain legal agreement."
+                />
+                <p className="text-xs text-muted-foreground">
+                  This is displayed as a creator promise in the UI only. It is not enforced on-chain yet.
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="crowdfunding-proof-summary">Proof Summary</Label>
+                <Textarea
+                  id="crowdfunding-proof-summary"
+                  rows={3}
+                  value={crowdfundingForm.proofSummary}
+                  onChange={(e) => setCrowdfundingForm((prev) => ({ ...prev, proofSummary: e.target.value }))}
+                  placeholder="Explain what proof exists: NFT minted, document hash registered, prototype built, demo available, etc."
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="crowdfunding-use-of-funds">Use of Funds</Label>
+                <Textarea
+                  id="crowdfunding-use-of-funds"
+                  rows={3}
+                  value={crowdfundingForm.useOfFunds}
+                  onChange={(e) => setCrowdfundingForm((prev) => ({ ...prev, useOfFunds: e.target.value }))}
+                  placeholder="Example: 40% prototype, 35% legal filing, 25% testing and manufacturing prep."
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="crowdfunding-supporter-terms">Supporter Agreement / Terms</Label>
+                <Textarea
+                  id="crowdfunding-supporter-terms"
+                  rows={4}
+                  value={crowdfundingForm.supporterTerms}
+                  onChange={(e) => setCrowdfundingForm((prev) => ({ ...prev, supporterTerms: e.target.value }))}
+                  placeholder="Example: Contributions are non-equity support unless a separate signed agreement is executed. Backers receive updates and any off-chain licensing or revenue-sharing rights only through that separate agreement."
+                />
+                <p className="text-xs text-muted-foreground">
+                  Tell contributors what they are and are not receiving before they fund. These terms are shown in the UI and are not enforced by the smart contract.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="crowdfunding-goal">Funding Goal (ETH)</Label>
+                  <Input
+                    id="crowdfunding-goal"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={crowdfundingForm.fundingGoal}
+                    onChange={(e) => setCrowdfundingForm((prev) => ({ ...prev, fundingGoal: e.target.value }))}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="crowdfunding-duration">Duration (Days)</Label>
+                  <Input
+                    id="crowdfunding-duration"
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={crowdfundingForm.durationDays}
+                    onChange={(e) => setCrowdfundingForm((prev) => ({ ...prev, durationDays: e.target.value }))}
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <Button variant="outline" onClick={() => setCrowdfundingOpen(false)}>
+                  Cancel
+                </Button>
+                <Button onClick={handleLaunchCrowdfunding} disabled={isLaunchingCrowdfunding}>
+                  {isLaunchingCrowdfunding ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Launching...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="mr-2 h-4 w-4" />
+                      Create Campaign
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <Footer />
     </div>

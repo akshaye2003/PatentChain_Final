@@ -1,6 +1,6 @@
 "use client"
 
-import { type PointerEvent as ReactPointerEvent, useRef, useState } from "react"
+import { type PointerEvent as ReactPointerEvent, useMemo, useRef, useState } from "react"
 import { Navigation } from "@/components/navigation"
 import { Footer } from "@/components/footer"
 import { Button } from "@/components/ui/button"
@@ -25,6 +25,37 @@ interface PatentFigure { id: string; title: string; type: FigureType; status: Fi
 interface DragState { elementId: string; kind: "box" | "label" | "arrow-label"; startPointerX: number; startPointerY: number; originX: number; originY: number }
 
 const id = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2, 8)}`
+
+const DRAFT_SECTION_HEADERS = new Set([
+  "TITLE OF THE INVENTION",
+  "TITLE OF INVENTION",
+  "FIELD OF THE INVENTION",
+  "BACKGROUND OF THE INVENTION",
+  "OBJECTS OF THE INVENTION",
+  "STATEMENT OF THE INVENTION",
+  "BRIEF DESCRIPTION OF THE DRAWINGS",
+  "SUMMARY OF THE INVENTION",
+  "DETAILED DESCRIPTION OF THE INVENTION",
+  "DETAILED DESCRIPTION OF THE PREFERRED EMBODIMENTS",
+  "CLAIMS",
+  "ABSTRACT",
+])
+
+function getDraftSummary(text: string) {
+  const trimmed = text.trim()
+  const words = trimmed ? trimmed.split(/\s+/).length : 0
+  const sections: string[] = []
+  for (const raw of text.split("\n")) {
+    const line = raw.trim()
+    if (!line) continue
+    const u = line.toUpperCase()
+    if (DRAFT_SECTION_HEADERS.has(u)) sections.push(line)
+  }
+  const maxPreview = 400
+  const preview = trimmed.slice(0, maxPreview)
+  const truncated = trimmed.length > maxPreview
+  return { words, sections, preview, truncated }
+}
 
 const COMPONENT_STOP_WORDS = new Set([
   "a",
@@ -155,6 +186,34 @@ function summarizeInvention(title: string) {
   if (!normalized) return "System"
   const words = normalized.split(/\s+/)
   return words.slice(0, 4).join(" ")
+}
+
+/** Extract component names + reference numerals from the LLM draft text.
+ *  Looks for patterns like "component name (100)" in the detailed description. */
+function parseDraftComponents(draftText: string): { label: string; refNo: string }[] {
+  // Match patterns like "soil moisture sensor (100)", "microcontroller (200)", etc.
+  const refPattern = /\b([a-zA-Z][a-zA-Z\s-]{2,40}?)\s*\((\d{2,4})\)/g
+  const seen = new Set<string>()
+  const components: { label: string; refNo: string }[] = []
+
+  let match: RegExpExecArray | null
+  while ((match = refPattern.exec(draftText)) !== null) {
+    const rawLabel = match[1].trim()
+    const refNo = match[2]
+
+    // Skip things that are clearly not components (paragraph numbers, claim refs, years)
+    if (/^\d/.test(rawLabel)) continue
+    if (/^(claim|step|fig|figure|section|paragraph|page|item|act|rule)/i.test(rawLabel)) continue
+    if (parseInt(refNo) > 999 || parseInt(refNo) < 10) continue
+
+    const label = toTitleCase(rawLabel.replace(/\s+/g, " "))
+    const key = label.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    components.push({ label, refNo })
+  }
+
+  return components.slice(0, 8)
 }
 
 function createFigureTitle(figureType: FigureType, index: number, title: string) {
@@ -348,16 +407,22 @@ function getAutoBoxHeight(label: string, boxWidth: number, baseHeight: number) {
   return Math.max(baseHeight, requiredHeight)
 }
 
-function createFigures(title: string, description: string): PatentFigure[] {
-  const extractedComponents = uniqueComponents(title, description)
-  const baseBoxes =
-    extractedComponents.length > 0
-      ? extractedComponents.map((label, index) => ({ label, refNo: `${110 + index * 10}` }))
-      : [
-          { label: "Input Module", refNo: "110" },
-          { label: "Processing Unit", refNo: "120" },
-          { label: "Output Module", refNo: "130" },
-        ]
+function createFigures(title: string, description: string, draftComponents?: { label: string; refNo: string }[]): PatentFigure[] {
+  // If draft components with reference numerals are available, use them directly
+  // so the SVG figures match the patent draft text exactly.
+  const baseBoxes: { label: string; refNo: string }[] =
+    draftComponents && draftComponents.length >= 2
+      ? draftComponents.slice(0, 5)
+      : (() => {
+          const extractedComponents = uniqueComponents(title, description)
+          return extractedComponents.length > 0
+            ? extractedComponents.map((label, index) => ({ label, refNo: `${110 + index * 10}` }))
+            : [
+                { label: "Input Module", refNo: "110" },
+                { label: "Processing Unit", refNo: "120" },
+                { label: "Output Module", refNo: "130" },
+              ]
+        })()
 
   const blockBoxes = createBlockLayout(baseBoxes)
   const flowBoxes = createFlowSteps(baseBoxes.map((box) => box.label)).map((label, index) => ({
@@ -432,8 +497,12 @@ export default function PatentDraftingPage() {
   const [inventionTitle, setInventionTitle] = useState("")
   const [inventionDescription, setInventionDescription] = useState("")
   const [patentDraft, setPatentDraft] = useState("")
+  const [isEditing, setIsEditing] = useState(false)
+  const [editedDraft, setEditedDraft] = useState("")
+  const [isEdited, setIsEdited] = useState(false)
   const [isGenerating, setIsGenerating] = useState(false)
   const [isDownloading, setIsDownloading] = useState(false)
+  const [showFullDraft, setShowFullDraft] = useState(false)
   const [figures, setFigures] = useState<PatentFigure[]>([])
   const [activeFigureId, setActiveFigureId] = useState("")
   const [selectedElementId, setSelectedElementId] = useState("")
@@ -441,6 +510,8 @@ export default function PatentDraftingPage() {
   const svgRef = useRef<SVGSVGElement | null>(null)
   const dragStateRef = useRef<DragState | null>(null)
   const [isDragging, setIsDragging] = useState(false)
+
+  const draftSummary = useMemo(() => getDraftSummary(editedDraft), [editedDraft])
 
   const activeFigure = figures.find((figure) => figure.id === activeFigureId) ?? null
   const selectedElement = activeFigure?.elements.find((element) => element.id === selectedElementId) ?? null
@@ -590,7 +661,12 @@ export default function PatentDraftingPage() {
       })
       if (!response.ok) throw new Error("Failed to generate patent draft")
       const data = await response.json()
-      setPatentDraft(data.patentDraft ?? data.draft ?? "")
+      const draft = data.patentDraft ?? data.draft ?? ""
+      setPatentDraft(draft)
+      setEditedDraft(draft)
+      setIsEdited(false)
+      setIsEditing(false)
+      setShowFullDraft(false)
       toast({ title: "Patent Draft Generated", description: "Your draft is ready." })
     } catch (error) {
       console.error(error)
@@ -601,13 +677,13 @@ export default function PatentDraftingPage() {
   }
 
   const handleDownloadPDF = async () => {
-    if (!patentDraft) return
+    if (!editedDraft) return
     setIsDownloading(true)
     try {
       const response = await fetch("/api/generate-pdf", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: inventionTitle, content: patentDraft }),
+        body: JSON.stringify({ title: inventionTitle, content: editedDraft }),
       })
       if (!response.ok) throw new Error("Failed to generate PDF")
       const blob = await response.blob()
@@ -658,12 +734,20 @@ export default function PatentDraftingPage() {
       toast({ title: "Missing Information", description: "Add the invention details first.", variant: "destructive" })
       return
     }
-    const next = createFigures(inventionTitle, inventionDescription)
+    // If a draft exists, parse component names + ref numerals from it so figures match the draft text
+    const draftSource = editedDraft || patentDraft
+    const draftComponents = draftSource ? parseDraftComponents(draftSource) : undefined
+    const next = createFigures(inventionTitle, inventionDescription, draftComponents)
     setFigures(next)
     setActiveFigureId(next[0].id)
     setSelectedElementId("")
     setFigureWorkspaceOpen(true)
-    toast({ title: "Figure Plan Generated", description: "Editable patent figures are ready in the workspace." })
+    toast({
+      title: "Figure Plan Generated",
+      description: draftComponents && draftComponents.length >= 2
+        ? `Figures synced with draft — ${draftComponents.length} components extracted.`
+        : "Editable patent figures are ready in the workspace.",
+    })
   }
 
   const addBox = () => activeFigure && updateFigure((figure) => ({ ...figure, status: "Needs Review", elements: [...figure.elements, { id: id("box"), kind: "box", x: 90, y: 260, w: 150, h: 70, label: "New Component", refNo: "190" }] }))
@@ -701,11 +785,77 @@ export default function PatentDraftingPage() {
           </Card>
 
           <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><Brain className="h-5 w-5 text-primary" />Patent Draft</CardTitle><CardDescription>Generate the legal-style text first, then refine the figures below.</CardDescription></CardHeader>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <Brain className="h-5 w-5 text-primary" />Patent Draft
+                    {isEdited && !isEditing && <span className="ml-2 text-xs font-normal text-primary bg-primary/10 px-2 py-0.5 rounded-full">● Edited</span>}
+                  </CardTitle>
+                  <CardDescription>
+                    Short summary on screen — use <strong className="text-foreground">Download Patent Draft</strong> for the full formatted PDF.
+                  </CardDescription>
+                </div>
+                {patentDraft && (
+                  isEditing ? (
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="ghost" onClick={() => { setIsEditing(false) }}>Cancel</Button>
+                      <Button size="sm" onClick={() => { setIsEdited(editedDraft !== patentDraft); setIsEditing(false) }}>Save</Button>
+                    </div>
+                  ) : (
+                    <Button size="sm" variant="outline" onClick={() => { setShowFullDraft(true); setIsEditing(true) }}>Edit Draft</Button>
+                  )
+                )}
+              </div>
+            </CardHeader>
             <CardContent>
               {patentDraft ? (
                 <div className="space-y-4">
-                  <div className="bg-muted rounded-lg p-4 max-h-[420px] overflow-y-auto"><pre className="whitespace-pre-wrap text-sm leading-relaxed">{patentDraft}</pre></div>
+                  {isEditing ? (
+                    <Textarea
+                      value={editedDraft}
+                      onChange={(e) => setEditedDraft(e.target.value)}
+                      className="min-h-[420px] font-mono text-sm leading-relaxed"
+                    />
+                  ) : showFullDraft ? (
+                    <div className="space-y-2">
+                      <div className="bg-muted rounded-lg p-4 max-h-[420px] overflow-y-auto">
+                        <pre className="whitespace-pre-wrap text-sm leading-relaxed">{editedDraft}</pre>
+                      </div>
+                      <Button size="sm" variant="ghost" className="w-full sm:w-auto" onClick={() => setShowFullDraft(false)}>
+                        Show summary only
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="rounded-lg border border-border bg-card/50 p-4 space-y-3">
+                      <div>
+                        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Invention title</p>
+                        <p className="font-serif font-semibold text-foreground mt-1">{inventionTitle || "—"}</p>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <Badge variant="secondary">{draftSummary.words.toLocaleString()} words</Badge>
+                        <Badge variant="outline">{draftSummary.sections.length} sections detected</Badge>
+                        {isEdited ? <Badge variant="default">Edited</Badge> : null}
+                      </div>
+                      {draftSummary.sections.length > 0 ? (
+                        <div>
+                          <p className="text-xs font-medium text-muted-foreground mb-1.5">Outline</p>
+                          <ul className="text-sm text-muted-foreground list-disc list-inside space-y-0.5">
+                            {draftSummary.sections.map((s) => (
+                              <li key={s}>{s}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : null}
+                      <p className="text-sm text-muted-foreground leading-relaxed">
+                        {draftSummary.preview}
+                        {draftSummary.truncated ? "…" : ""}
+                      </p>
+                      <Button size="sm" variant="outline" onClick={() => setShowFullDraft(true)}>
+                        Show full draft text
+                      </Button>
+                    </div>
+                  )}
                   <div className="grid gap-2 sm:grid-cols-2">
                     <Button onClick={handleDownloadPDF} disabled={isDownloading} className="w-full">{isDownloading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Generating PDF...</> : <><Download className="mr-2 h-4 w-4" />Download Patent Draft</>}</Button>
                     <Button onClick={handleDownloadSearchReport} disabled={isDownloading} variant="secondary" className="w-full">{isDownloading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Generating Report...</> : <><FileText className="mr-2 h-4 w-4" />Download Search Report</>}</Button>

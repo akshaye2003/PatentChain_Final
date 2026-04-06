@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//c/Users/aksha/Music/Documents/Hackathon/PatentChain_UPDATED/**)",
+      "Bash(git -C \"C:\\\\Users\\\\aksha\\\\Music\\\\Documents\\\\Hackathon\\\\PatentChain\" log --oneline -5)",
+      "Bash(git -C \"C:\\\\Users\\\\aksha\\\\Music\\\\Documents\\\\Hackathon\\\\PatentChain_UPDATED\" log --oneline -5)",
+      "Bash(git -C \"C:\\\\Users\\\\aksha\\\\Music\\\\Documents\\\\Hackathon\\\\PatentChain_UPDATED\" log --oneline)",
+      "Bash(where python:*)",
+      "Bash(where python3:*)"
+    ]
+  }
+}

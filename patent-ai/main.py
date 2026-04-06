@@ -75,6 +75,13 @@ class ReportRequest(BaseModel):
     description: str
 
 
+class PdfFormatRequest(BaseModel):
+    """Existing patent draft text — PDF only, no LLM (preserves section structure)."""
+
+    title: str
+    content: str
+
+
 # ── Helper: vector search ─────────────────────────────────────────────────────
 def find_similar_patents(text: str, top_k: int = 10) -> list:
     if _pinecone_index is None or _voyage_client is None:
@@ -97,6 +104,46 @@ def find_similar_patents(text: str, top_k: int = 10) -> list:
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+# ── /register-patent ──────────────────────────────────────────────────────────
+class RegisterPatentRequest(BaseModel):
+    text: str
+    title: str
+    file_name: str
+    tx_hash: str
+    wallet_address: str
+
+@app.post("/register-patent")
+def register_patent(req: RegisterPatentRequest):
+    if _pinecone_index is None or _voyage_client is None:
+        raise HTTPException(status_code=503, detail="Vector DB not available")
+    try:
+        result = _voyage_client.embed(
+            [req.text[:8000]],
+            model="voyage-3.5",
+            input_type="document",
+        )
+        embedding = result.embeddings[0]
+        vector_id = f"patentchain-{req.tx_hash[:20]}"
+        _pinecone_index.upsert(vectors=[{
+            "id": vector_id,
+            "values": embedding,
+            "metadata": {
+                "title": req.title,
+                "file_name": req.file_name,
+                "tx_hash": req.tx_hash,
+                "wallet_address": req.wallet_address,
+                "source": "patentchain",
+                "abstract": req.text[:500],
+                "filing_date": str(date.today()),
+                "patent_type": "utility_patent",
+                "first_claim": "Registered on PatentChain",
+            }
+        }])
+        return {"success": True, "vector_id": vector_id}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to register in vector DB: {e}")
 
 
 # ── /analyze ──────────────────────────────────────────────────────────────────
@@ -200,42 +247,55 @@ Respond ONLY in this exact JSON format with no extra text:
 # ── /draft ────────────────────────────────────────────────────────────────────
 @app.post("/draft")
 def draft(req: DraftRequest):
-    prompt = f"""You are a USPTO-registered patent attorney. Write a complete, professional Utility Patent application.
+    prompt = f"""You are a registered Indian Patent Agent with 20 years of experience drafting patent specifications under the Indian Patents Act, 1970. Write a COMPLETE SPECIFICATION (Form 2) for an Indian patent application.
 
 INVENTION TITLE: {req.title}
 
 INVENTION DISCLOSURE:
 {req.description[:6000]}
 
-Write the COMPLETE patent application with ALL these sections, using proper USPTO formatting:
+Write the COMPLETE SPECIFICATION with ALL these sections in this EXACT order. Use the EXACT section headers shown below (all caps, no asterisks). Number every paragraph as [0001], [0002], etc. continuously across all sections.
 
-TITLE OF INVENTION
-[Write a precise, descriptive title]
+TITLE OF THE INVENTION
+[Precise, descriptive title]
 
 FIELD OF THE INVENTION
-[Technical field, 1-2 paragraphs]
+[Technical field, 1-2 numbered paragraphs. State the broad and specific technical domain.]
 
 BACKGROUND OF THE INVENTION
-[Prior art, problems solved, 2-3 paragraphs]
+[Prior art and problems, 2-3 numbered paragraphs. Discuss existing solutions, their limitations, and the technical problem to be solved. Do NOT use the phrase "present invention" here.]
 
-SUMMARY OF THE INVENTION
-[Brief summary, 2-3 paragraphs]
+OBJECTS OF THE INVENTION
+[2-3 numbered paragraphs. State the primary and secondary objects using "It is an object of the present invention to..." and "It is another object of the present invention to..." format.]
 
-DETAILED DESCRIPTION OF THE PREFERRED EMBODIMENTS
-[Full technical description, 4-6 paragraphs]
+STATEMENT OF THE INVENTION
+[1-2 numbered paragraphs. Begin with "Accordingly, the present invention provides..." and give a concise technical summary matching the scope of Claim 1.]
+
+BRIEF DESCRIPTION OF THE DRAWINGS
+[List each figure: "FIG. 1 illustrates...", "FIG. 2 shows..." etc. Include at least 3 figures — a system block diagram, a flowchart of the method, and a detailed component view.]
+
+DETAILED DESCRIPTION OF THE INVENTION
+[6-8 numbered paragraphs. Describe the preferred embodiment with EXPLICIT references to figures ("As shown in FIG. 1, ...", "Referring to FIG. 2, ..."). Cover system architecture, components, data flow, and operation. Use reference numerals (100, 200, 300 etc.) for key components.]
 
 CLAIMS
-[Write exactly 15 claims — start with 3 broad independent claims, then 12 dependent claims. Number each claim. Use proper patent language: "comprising", "wherein", "configured to".]
+[Write exactly 15 claims with proper hierarchy:
+- Claim 1: Independent SYSTEM/APPARATUS claim (broad, using "comprising:")
+- Claims 2-7: Dependent on claim 1 (each adding a meaningful, non-redundant limitation using "wherein")
+- Claim 8: Independent METHOD claim (using "A method for... comprising the steps of:")
+- Claims 9-12: Dependent on claim 8
+- Claim 13: Independent COMPUTER-READABLE MEDIUM claim
+- Claims 14-15: Dependent on claim 13
+Each dependent claim must add NEW technical limitations not already in the independent claim.]
 
 ABSTRACT
-[Single paragraph, max 150 words]
+[Single paragraph, EXACTLY under 150 words. Summarize the technical problem, solution, and key advantage. End with "FIG. 1" to indicate the selected figure.]
 
-Use formal USPTO language throughout."""
+Use formal Indian patent language throughout. Use British English spelling (e.g., "characterised", "optimisation", "utilise"). Do NOT use markdown formatting — output plain text only with section headers in ALL CAPS."""
 
     response = grok.chat.completions.create(
         model=MODEL,
         messages=[{"role": "user", "content": prompt}],
-        max_tokens=4096,
+        max_tokens=8192,
     )
     draft_text = response.choices[0].message.content
 
@@ -252,6 +312,9 @@ Use formal USPTO language throughout."""
 
 
 def _build_draft_pdf(draft_text: str, title: str) -> bytes:
+    import re
+    from xml.sax.saxutils import escape
+
     from reportlab.lib.pagesizes import LETTER
     from reportlab.lib.styles import ParagraphStyle
     from reportlab.lib.units import inch
@@ -260,48 +323,139 @@ def _build_draft_pdf(draft_text: str, title: str) -> bytes:
     from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY
 
     SECTION_HEADERS = {
+        "TITLE OF THE INVENTION",
         "TITLE OF INVENTION",
         "FIELD OF THE INVENTION",
         "BACKGROUND OF THE INVENTION",
+        "OBJECTS OF THE INVENTION",
+        "STATEMENT OF THE INVENTION",
+        "BRIEF DESCRIPTION OF THE DRAWINGS",
         "SUMMARY OF THE INVENTION",
+        "DETAILED DESCRIPTION OF THE INVENTION",
         "DETAILED DESCRIPTION OF THE PREFERRED EMBODIMENTS",
         "CLAIMS",
         "ABSTRACT",
     }
+
+    def p(text: str, style) -> Paragraph:
+        return Paragraph(escape(text).replace("\n", "<br/>"), style)
 
     buffer = io.BytesIO()
 
     doc = SimpleDocTemplate(
         buffer,
         pagesize=LETTER,
-        rightMargin=1.2 * inch,
-        leftMargin=1.2 * inch,
-        topMargin=1 * inch,
-        bottomMargin=1 * inch,
+        rightMargin=1 * inch,
+        leftMargin=1 * inch,
+        topMargin=0.85 * inch,
+        bottomMargin=0.85 * inch,
     )
 
-    style_title    = ParagraphStyle("CoverTitle",  fontSize=22, leading=28, alignment=TA_CENTER, spaceAfter=12, fontName="Helvetica-Bold")
-    style_subtitle = ParagraphStyle("CoverSub",    fontSize=13, leading=18, alignment=TA_CENTER, spaceAfter=8,  fontName="Helvetica")
-    style_section  = ParagraphStyle("Section",     fontSize=12, leading=16, spaceBefore=18, spaceAfter=6, fontName="Helvetica-Bold")
-    style_body     = ParagraphStyle("Body",        fontSize=10, leading=15, spaceAfter=8,  alignment=TA_JUSTIFY, fontName="Helvetica")
-    style_claim    = ParagraphStyle("Claim",       fontSize=10, leading=15, spaceAfter=6,  leftIndent=20, fontName="Helvetica")
+    style_title = ParagraphStyle(
+        "CoverTitle",
+        fontSize=24,
+        leading=30,
+        alignment=TA_CENTER,
+        spaceAfter=14,
+        fontName="Helvetica-Bold",
+        textColor=colors.HexColor("#0a0a0a"),
+    )
+    style_subtitle = ParagraphStyle(
+        "CoverSub",
+        fontSize=11,
+        leading=15,
+        alignment=TA_CENTER,
+        spaceAfter=6,
+        fontName="Helvetica",
+        textColor=colors.HexColor("#404040"),
+    )
+    style_cover_meta = ParagraphStyle(
+        "CoverMeta",
+        fontSize=9,
+        leading=12,
+        alignment=TA_CENTER,
+        spaceBefore=28,
+        fontName="Helvetica-Oblique",
+        textColor=colors.grey,
+    )
+    style_section = ParagraphStyle(
+        "Section",
+        fontSize=13,
+        leading=17,
+        spaceBefore=22,
+        spaceAfter=8,
+        fontName="Helvetica-Bold",
+        textColor=colors.HexColor("#111111"),
+    )
+    style_body = ParagraphStyle(
+        "Body",
+        fontSize=11,
+        leading=17,
+        spaceAfter=10,
+        alignment=TA_JUSTIFY,
+        fontName="Helvetica",
+    )
+    # Hanging indent for numbered claims
+    style_claim = ParagraphStyle(
+        "Claim",
+        parent=style_body,
+        fontSize=11,
+        leading=17,
+        spaceAfter=8,
+        leftIndent=36,
+        firstLineIndent=-18,
+    )
 
     story = []
 
-    # Cover page
-    story.append(Spacer(1, 1.5 * inch))
-    story.append(Paragraph("PATENT APPLICATION", style_title))
+    # Cover page — Indian Patent (Form 2)
+    story.append(Spacer(1, 0.8 * inch))
+    story.append(p("THE PATENTS ACT, 1970", ParagraphStyle(
+        "ActTitle", fontSize=12, leading=16, alignment=TA_CENTER,
+        fontName="Helvetica", textColor=colors.HexColor("#555555"), spaceAfter=4,
+    )))
+    story.append(p("(39 of 1970)", ParagraphStyle(
+        "ActSub", fontSize=10, leading=14, alignment=TA_CENTER,
+        fontName="Helvetica", textColor=colors.HexColor("#777777"), spaceAfter=20,
+    )))
+    story.append(p("COMPLETE SPECIFICATION", style_title))
+    story.append(Spacer(1, 0.1 * inch))
+    story.append(p("(See Section 10; Rule 13)", ParagraphStyle(
+        "FormRef", fontSize=9, leading=13, alignment=TA_CENTER,
+        fontName="Helvetica-Oblique", textColor=colors.HexColor("#666666"), spaceAfter=14,
+    )))
+    story.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor("#222222")))
+    story.append(Spacer(1, 0.35 * inch))
+    story.append(p(title.upper(), style_title))
+    story.append(Spacer(1, 0.45 * inch))
+    story.append(p("Complete Specification draft \u2014 generated for review; not a filed document.", style_subtitle))
+    story.append(p("Prepared by PatentChain AI System", style_subtitle))
     story.append(Spacer(1, 0.2 * inch))
-    story.append(HRFlowable(width="100%", thickness=2, color=colors.black))
-    story.append(Spacer(1, 0.2 * inch))
-    story.append(Paragraph(title.upper(), style_title))
-    story.append(Spacer(1, 0.5 * inch))
-    story.append(Paragraph("Prepared by Patent AI System", style_subtitle))
-    story.append(Paragraph("For USPTO Filing", style_subtitle))
+    story.append(p(f"Date: {date.today().strftime('%d %B %Y')}", ParagraphStyle(
+        "CoverDate", fontSize=10, leading=14, alignment=TA_CENTER,
+        fontName="Helvetica", textColor=colors.HexColor("#333333"), spaceAfter=8,
+    )))
+    story.append(p("This draft is not legal advice.", style_cover_meta))
     story.append(PageBreak())
 
-    # Draft content
+    # Style for paragraph numbers
+    style_para_num = ParagraphStyle(
+        "ParaNum",
+        parent=style_body,
+        fontSize=11,
+        leading=17,
+        spaceAfter=10,
+        alignment=TA_JUSTIFY,
+        fontName="Helvetica",
+    )
+
+    # Draft body
     in_claims = False
+    in_abstract = False
+    claim_line_re = re.compile(r"^\s*(\d+)[.)]\s")
+    para_num_re = re.compile(r"^\[(\d{4})\]\s*")
+    fig_ref_re = re.compile(r"^FIG\.\s*\d+", re.IGNORECASE)
+
     for line in draft_text.split("\n"):
         line = line.strip()
         if not line:
@@ -309,20 +463,45 @@ def _build_draft_pdf(draft_text: str, title: str) -> bytes:
 
         upper = line.upper()
         if upper in SECTION_HEADERS or any(upper.startswith(h) for h in SECTION_HEADERS):
-            in_claims = upper.startswith("CLAIMS")
-            story.append(Spacer(1, 0.1 * inch))
-            story.append(Paragraph(line.upper(), style_section))
-            story.append(HRFlowable(width="100%", thickness=0.5, color=colors.grey))
-            story.append(Spacer(1, 0.05 * inch))
-        elif in_claims and line and (line[0].isdigit() or line.lower().startswith("claim")):
-            story.append(Paragraph(line, style_claim))
+            in_claims = upper == "CLAIMS" or upper.startswith("CLAIMS ")
+            in_abstract = upper == "ABSTRACT" or upper.startswith("ABSTRACT ")
+            story.append(Spacer(1, 0.08 * inch))
+            story.append(p(line.upper(), style_section))
+            story.append(HRFlowable(width="100%", thickness=0.75, color=colors.HexColor("#888888")))
+            story.append(Spacer(1, 0.12 * inch))
+        elif in_claims and (claim_line_re.match(line) or line.lower().startswith("claim")):
+            story.append(p(line, style_claim))
+        elif para_num_re.match(line):
+            # Already has paragraph number — render with bold number
+            m = para_num_re.match(line)
+            num = m.group(1)
+            rest = line[m.end():]
+            story.append(Paragraph(
+                f'<b>[{escape(num)}]</b>  {escape(rest)}',
+                style_para_num,
+            ))
+        elif fig_ref_re.match(line):
+            # Figure reference line in Brief Description of Drawings
+            story.append(Paragraph(f'<b>{escape(line)}</b>', style_body))
         else:
-            story.append(Paragraph(line, style_body))
+            story.append(p(line, style_body))
 
     doc.build(story)
     pdf_bytes = buffer.getvalue()
     buffer.close()
     return pdf_bytes
+
+
+@app.post("/pdf")
+def format_patent_pdf(req: PdfFormatRequest):
+    """Turn the on-screen patent draft into a structured PDF without re-running the model."""
+    pdf_bytes = _build_draft_pdf(req.content, req.title)
+    safe = "".join(c if c.isalnum() or c in "._-" else "_" for c in req.title)[:120]
+    return StreamingResponse(
+        io.BytesIO(pdf_bytes),
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{safe}_patent_draft.pdf"'},
+    )
 
 
 # ── /report ───────────────────────────────────────────────────────────────────

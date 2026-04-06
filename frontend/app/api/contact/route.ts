@@ -1,32 +1,29 @@
 import { type NextRequest, NextResponse } from "next/server"
+import { createClient } from "@supabase/supabase-js"
+
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+)
 
 export async function POST(request: NextRequest) {
   try {
     const { name, email, subject, message } = await request.json()
 
-    if (!name || !email || !subject || !message) {
-      return NextResponse.json({ error: "All fields are required" }, { status: 400 })
+    if (!name || !email || !message) {
+      return NextResponse.json({ error: "Name, email and message are required" }, { status: 400 })
     }
 
-    // TODO: Integrate with email service (SendGrid, Mailgun, etc.)
-    // For now, we'll simulate email sending
-    console.log("Contact form submission:", {
+    const { error } = await supabase.from("contacts").insert({
       name,
       email,
-      subject,
-      message,
-      timestamp: new Date().toISOString(),
+      message: subject ? `[${subject}] ${message}` : message,
     })
 
-    // Simulate email processing time
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-
-    // In production, you would:
-    // 1. Validate email format
-    // 2. Send email to support team
-    // 3. Send confirmation email to user
-    // 4. Store in database for tracking
-    // 5. Integrate with CRM system
+    if (error) {
+      console.error("Contact form error:", error)
+      return NextResponse.json({ error: "Failed to send message" }, { status: 500 })
+    }
 
     return NextResponse.json({
       success: true,
