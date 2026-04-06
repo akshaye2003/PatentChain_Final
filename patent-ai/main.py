@@ -80,6 +80,8 @@ class PdfFormatRequest(BaseModel):
 
     title: str
     content: str
+    applicant_name: str = ""
+    application_no: str = ""
 
 
 # ── Helper: vector search ─────────────────────────────────────────────────────
@@ -311,15 +313,17 @@ Use formal Indian patent language throughout. Use British English spelling (e.g.
     )
 
 
-def _build_draft_pdf(draft_text: str, title: str) -> bytes:
+def _build_draft_pdf(draft_text: str, title: str, applicant_name: str = "", application_no: str = "") -> bytes:
     import re
     from xml.sax.saxutils import escape
 
-    from reportlab.lib.pagesizes import LETTER
+    from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import ParagraphStyle
-    from reportlab.lib.units import inch
+    from reportlab.lib.units import inch, cm
     from reportlab.lib import colors
-    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, PageBreak, HRFlowable
+    from reportlab.platypus import (
+        SimpleDocTemplate, Paragraph, Spacer, PageBreak, HRFlowable,
+    )
     from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY
 
     SECTION_HEADERS = {
@@ -337,122 +341,179 @@ def _build_draft_pdf(draft_text: str, title: str) -> bytes:
         "ABSTRACT",
     }
 
+    BLACK = colors.black
+    DARK_GREY = colors.HexColor("#333333")
+    RULE_GREY = colors.HexColor("#999999")
+
     def p(text: str, style) -> Paragraph:
         return Paragraph(escape(text).replace("\n", "<br/>"), style)
+
+    # ── Styles — serif font, 1.5 spacing, formal legal look ──
+    FONT = "Times-Roman"
+    FONT_BOLD = "Times-Bold"
+    FONT_ITALIC = "Times-Italic"
+    BODY_SIZE = 12
+    BODY_LEADING = 21  # ~1.5× line spacing
+
+    style_body = ParagraphStyle(
+        "Body", fontSize=BODY_SIZE, leading=BODY_LEADING, spaceAfter=4,
+        alignment=TA_JUSTIFY, fontName=FONT, textColor=BLACK,
+    )
+    style_para_num = ParagraphStyle(
+        "ParaNum", parent=style_body,
+    )
+    style_section = ParagraphStyle(
+        "Section", fontSize=13, leading=20, spaceBefore=18, spaceAfter=6,
+        fontName=FONT_BOLD, textColor=BLACK,
+    )
+    style_claim = ParagraphStyle(
+        "Claim", parent=style_body, leftIndent=36, firstLineIndent=-36,
+        spaceAfter=6,
+    )
+    style_claim_ind = ParagraphStyle(
+        "ClaimInd", parent=style_claim, fontName=FONT_BOLD,
+    )
+
+    # ── Page chrome — line numbers + header/footer ──
+    line_counter = {"n": 0}  # mutable counter across pages
+
+    class DraftCanvas:
+        @staticmethod
+        def first_page(canvas, doc):
+            """Cover page — no line numbers, just a thin border."""
+            canvas.saveState()
+            w, h = A4
+            canvas.setStrokeColor(RULE_GREY)
+            canvas.setLineWidth(0.5)
+            m = 1.8 * cm
+            canvas.rect(m, m, w - 2 * m, h - 2 * m)
+            canvas.restoreState()
+
+        @staticmethod
+        def later_pages(canvas, doc):
+            canvas.saveState()
+            w, h = A4
+            left_margin = 3.5 * cm
+
+            # Reset line counter each page
+            line_counter["n"] = 0
+
+            # Header — thin rule + page number right-aligned
+            canvas.setStrokeColor(RULE_GREY)
+            canvas.setLineWidth(0.4)
+            header_y = h - 1.6 * cm
+            canvas.line(left_margin, header_y, w - 2.0 * cm, header_y)
+            canvas.setFont("Times-Roman", 9)
+            canvas.setFillColor(DARK_GREY)
+            canvas.drawRightString(w - 2.0 * cm, header_y + 4, f"Page {doc.page}")
+
+            # Footer — thin rule + centered application ref
+            footer_y = 1.6 * cm
+            canvas.setStrokeColor(RULE_GREY)
+            canvas.line(left_margin, footer_y, w - 2.0 * cm, footer_y)
+            canvas.setFont("Times-Roman", 8)
+            canvas.setFillColor(RULE_GREY)
+            canvas.drawCentredString(w / 2, footer_y - 12, "Complete Specification — Draft")
+
+            # Line numbers on left margin (every 5 lines)
+            # We draw 5, 10, 15, ... at the left gutter
+            body_top = h - 2.5 * cm
+            line_step = BODY_LEADING * 0.75  # approximate
+            canvas.setFont("Times-Roman", 7)
+            canvas.setFillColor(RULE_GREY)
+            for i in range(1, 60):
+                line_y = body_top - i * line_step
+                if line_y < 2.5 * cm:
+                    break
+                if i % 5 == 0:
+                    canvas.drawRightString(left_margin - 8, line_y, str(i))
+
+            canvas.restoreState()
 
     buffer = io.BytesIO()
 
     doc = SimpleDocTemplate(
-        buffer,
-        pagesize=LETTER,
-        rightMargin=1 * inch,
-        leftMargin=1 * inch,
-        topMargin=0.85 * inch,
-        bottomMargin=0.85 * inch,
-    )
-
-    style_title = ParagraphStyle(
-        "CoverTitle",
-        fontSize=24,
-        leading=30,
-        alignment=TA_CENTER,
-        spaceAfter=14,
-        fontName="Helvetica-Bold",
-        textColor=colors.HexColor("#0a0a0a"),
-    )
-    style_subtitle = ParagraphStyle(
-        "CoverSub",
-        fontSize=11,
-        leading=15,
-        alignment=TA_CENTER,
-        spaceAfter=6,
-        fontName="Helvetica",
-        textColor=colors.HexColor("#404040"),
-    )
-    style_cover_meta = ParagraphStyle(
-        "CoverMeta",
-        fontSize=9,
-        leading=12,
-        alignment=TA_CENTER,
-        spaceBefore=28,
-        fontName="Helvetica-Oblique",
-        textColor=colors.grey,
-    )
-    style_section = ParagraphStyle(
-        "Section",
-        fontSize=13,
-        leading=17,
-        spaceBefore=22,
-        spaceAfter=8,
-        fontName="Helvetica-Bold",
-        textColor=colors.HexColor("#111111"),
-    )
-    style_body = ParagraphStyle(
-        "Body",
-        fontSize=11,
-        leading=17,
-        spaceAfter=10,
-        alignment=TA_JUSTIFY,
-        fontName="Helvetica",
-    )
-    # Hanging indent for numbered claims
-    style_claim = ParagraphStyle(
-        "Claim",
-        parent=style_body,
-        fontSize=11,
-        leading=17,
-        spaceAfter=8,
-        leftIndent=36,
-        firstLineIndent=-18,
+        buffer, pagesize=A4,
+        leftMargin=3.5 * cm,   # wider left for binding + line numbers
+        rightMargin=2.0 * cm,
+        topMargin=2.5 * cm,
+        bottomMargin=2.5 * cm,
     )
 
     story = []
 
-    # Cover page — Indian Patent (Form 2)
-    story.append(Spacer(1, 0.8 * inch))
-    story.append(p("THE PATENTS ACT, 1970", ParagraphStyle(
-        "ActTitle", fontSize=12, leading=16, alignment=TA_CENTER,
-        fontName="Helvetica", textColor=colors.HexColor("#555555"), spaceAfter=4,
+    # ══════════════════════════════════════════════════════════════
+    # COVER PAGE — clean, formal, legal-style
+    # ══════════════════════════════════════════════════════════════
+    story.append(Spacer(1, 2.5 * cm))
+
+    story.append(Paragraph("THE PATENTS ACT, 1970", ParagraphStyle(
+        "ActRef", fontSize=11, leading=15, alignment=TA_CENTER,
+        fontName=FONT, textColor=DARK_GREY,
     )))
-    story.append(p("(39 of 1970)", ParagraphStyle(
+    story.append(Paragraph("(39 of 1970)", ParagraphStyle(
         "ActSub", fontSize=10, leading=14, alignment=TA_CENTER,
-        fontName="Helvetica", textColor=colors.HexColor("#777777"), spaceAfter=20,
+        fontName=FONT, textColor=RULE_GREY, spaceAfter=8,
     )))
-    story.append(p("COMPLETE SPECIFICATION", style_title))
-    story.append(Spacer(1, 0.1 * inch))
-    story.append(p("(See Section 10; Rule 13)", ParagraphStyle(
+    story.append(Spacer(1, 0.6 * cm))
+
+    story.append(HRFlowable(width="60%", thickness=0.75, color=RULE_GREY, spaceAfter=14))
+
+    story.append(Paragraph("COMPLETE SPECIFICATION", ParagraphStyle(
+        "CoverTitle", fontSize=22, leading=28, alignment=TA_CENTER,
+        fontName=FONT_BOLD, textColor=BLACK, spaceAfter=4,
+    )))
+    story.append(Paragraph("(See Section 10; Rule 13)", ParagraphStyle(
         "FormRef", fontSize=9, leading=13, alignment=TA_CENTER,
-        fontName="Helvetica-Oblique", textColor=colors.HexColor("#666666"), spaceAfter=14,
+        fontName=FONT_ITALIC, textColor=RULE_GREY, spaceAfter=10,
     )))
-    story.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor("#222222")))
-    story.append(Spacer(1, 0.35 * inch))
-    story.append(p(title.upper(), style_title))
-    story.append(Spacer(1, 0.45 * inch))
-    story.append(p("Complete Specification draft \u2014 generated for review; not a filed document.", style_subtitle))
-    story.append(p("Prepared by PatentChain AI System", style_subtitle))
-    story.append(Spacer(1, 0.2 * inch))
-    story.append(p(f"Date: {date.today().strftime('%d %B %Y')}", ParagraphStyle(
-        "CoverDate", fontSize=10, leading=14, alignment=TA_CENTER,
-        fontName="Helvetica", textColor=colors.HexColor("#333333"), spaceAfter=8,
+
+    story.append(HRFlowable(width="60%", thickness=0.75, color=RULE_GREY, spaceAfter=20))
+    story.append(Spacer(1, 1.0 * cm))
+
+    # Invention title
+    story.append(Paragraph(escape(title.upper()), ParagraphStyle(
+        "InvTitle", fontSize=16, leading=22, alignment=TA_CENTER,
+        fontName=FONT_BOLD, textColor=BLACK, spaceAfter=12,
     )))
-    story.append(p("This draft is not legal advice.", style_cover_meta))
+
+    story.append(Spacer(1, 2.0 * cm))
+
+    # Applicant details
+    applicant_display = applicant_name if applicant_name else "___________________________"
+    appno_display = application_no if application_no else "_______________"
+    story.append(Paragraph(f"Applicant: {escape(applicant_display)}", ParagraphStyle(
+        "Applicant", fontSize=11, leading=16, alignment=TA_CENTER,
+        fontName=FONT_BOLD if applicant_name else FONT, textColor=BLACK if applicant_name else DARK_GREY, spaceAfter=6,
+    )))
+    story.append(Paragraph(f"Date: {date.today().strftime('%d %B %Y')}", ParagraphStyle(
+        "CoverDate", fontSize=11, leading=16, alignment=TA_CENTER,
+        fontName=FONT, textColor=DARK_GREY, spaceAfter=6,
+    )))
+    story.append(Paragraph(f"Application No.: {escape(appno_display)}", ParagraphStyle(
+        "AppNo", fontSize=11, leading=16, alignment=TA_CENTER,
+        fontName=FONT_BOLD if application_no else FONT, textColor=BLACK if application_no else DARK_GREY, spaceAfter=20,
+    )))
+
+    story.append(Spacer(1, 1.5 * cm))
+    story.append(Paragraph(
+        "Draft generated for review \u2014 not a filed document.",
+        ParagraphStyle("Disclaimer", fontSize=9, leading=13, alignment=TA_CENTER,
+                       fontName=FONT_ITALIC, textColor=RULE_GREY),
+    ))
+    story.append(Paragraph(
+        "This draft is not legal advice.",
+        ParagraphStyle("Legal", fontSize=9, leading=13, alignment=TA_CENTER,
+                       fontName=FONT_ITALIC, textColor=RULE_GREY),
+    ))
     story.append(PageBreak())
 
-    # Style for paragraph numbers
-    style_para_num = ParagraphStyle(
-        "ParaNum",
-        parent=style_body,
-        fontSize=11,
-        leading=17,
-        spaceAfter=10,
-        alignment=TA_JUSTIFY,
-        fontName="Helvetica",
-    )
-
-    # Draft body
+    # ══════════════════════════════════════════════════════════════
+    # DRAFT BODY
+    # ══════════════════════════════════════════════════════════════
     in_claims = False
-    in_abstract = False
     claim_line_re = re.compile(r"^\s*(\d+)[.)]\s")
+    independent_claim_re = re.compile(r"^\s*(1|8|13)[.)]\s")
     para_num_re = re.compile(r"^\[(\d{4})\]\s*")
     fig_ref_re = re.compile(r"^FIG\.\s*\d+", re.IGNORECASE)
 
@@ -464,15 +525,15 @@ def _build_draft_pdf(draft_text: str, title: str) -> bytes:
         upper = line.upper()
         if upper in SECTION_HEADERS or any(upper.startswith(h) for h in SECTION_HEADERS):
             in_claims = upper == "CLAIMS" or upper.startswith("CLAIMS ")
-            in_abstract = upper == "ABSTRACT" or upper.startswith("ABSTRACT ")
-            story.append(Spacer(1, 0.08 * inch))
+            story.append(Spacer(1, 0.15 * cm))
             story.append(p(line.upper(), style_section))
-            story.append(HRFlowable(width="100%", thickness=0.75, color=colors.HexColor("#888888")))
-            story.append(Spacer(1, 0.12 * inch))
+            story.append(HRFlowable(width="100%", thickness=0.5, color=RULE_GREY, spaceAfter=6))
         elif in_claims and (claim_line_re.match(line) or line.lower().startswith("claim")):
-            story.append(p(line, style_claim))
+            if independent_claim_re.match(line):
+                story.append(p(line, style_claim_ind))
+            else:
+                story.append(p(line, style_claim))
         elif para_num_re.match(line):
-            # Already has paragraph number — render with bold number
             m = para_num_re.match(line)
             num = m.group(1)
             rest = line[m.end():]
@@ -481,12 +542,18 @@ def _build_draft_pdf(draft_text: str, title: str) -> bytes:
                 style_para_num,
             ))
         elif fig_ref_re.match(line):
-            # Figure reference line in Brief Description of Drawings
-            story.append(Paragraph(f'<b>{escape(line)}</b>', style_body))
+            story.append(Paragraph(
+                f'<b>{escape(line)}</b>',
+                ParagraphStyle("FigRef", parent=style_body, fontName=FONT_BOLD),
+            ))
         else:
             story.append(p(line, style_body))
 
-    doc.build(story)
+    doc.build(
+        story,
+        onFirstPage=DraftCanvas.first_page,
+        onLaterPages=DraftCanvas.later_pages,
+    )
     pdf_bytes = buffer.getvalue()
     buffer.close()
     return pdf_bytes
@@ -495,7 +562,7 @@ def _build_draft_pdf(draft_text: str, title: str) -> bytes:
 @app.post("/pdf")
 def format_patent_pdf(req: PdfFormatRequest):
     """Turn the on-screen patent draft into a structured PDF without re-running the model."""
-    pdf_bytes = _build_draft_pdf(req.content, req.title)
+    pdf_bytes = _build_draft_pdf(req.content, req.title, req.applicant_name, req.application_no)
     safe = "".join(c if c.isalnum() or c in "._-" else "_" for c in req.title)[:120]
     return StreamingResponse(
         io.BytesIO(pdf_bytes),

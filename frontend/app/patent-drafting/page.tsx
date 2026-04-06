@@ -446,18 +446,18 @@ function createFigures(title: string, description: string, draftComponents?: { l
 
     const boxes: FigureBox[] = sourceBoxes.map((box, boxIndex) => ({
       id: id("box"),
-      kind: "box",
+      kind: "box" as const,
       x:
         figureType === "flowchart"
           ? 230
           : "x" in box
-            ? box.x
+            ? (box as { x: number }).x
             : 70 + boxIndex * 190,
       y:
         figureType === "flowchart"
           ? 60 + boxIndex * 100
           : "y" in box
-            ? box.y
+            ? (box as { y: number }).y
             : 140,
       w: 150,
       h: 70,
@@ -496,6 +496,8 @@ function downloadFile(name: string, content: string, type: string) {
 export default function PatentDraftingPage() {
   const [inventionTitle, setInventionTitle] = useState("")
   const [inventionDescription, setInventionDescription] = useState("")
+  const [applicantName, setApplicantName] = useState("")
+  const [applicationNo, setApplicationNo] = useState("")
   const [patentDraft, setPatentDraft] = useState("")
   const [isEditing, setIsEditing] = useState(false)
   const [editedDraft, setEditedDraft] = useState("")
@@ -683,7 +685,7 @@ export default function PatentDraftingPage() {
       const response = await fetch("/api/generate-pdf", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: inventionTitle, content: editedDraft }),
+        body: JSON.stringify({ title: inventionTitle, content: editedDraft, applicantName, applicationNo }),
       })
       if (!response.ok) throw new Error("Failed to generate PDF")
       const blob = await response.blob()
@@ -776,6 +778,10 @@ export default function PatentDraftingPage() {
             <CardContent className="space-y-6">
               <div className="space-y-2"><Label htmlFor="title">Invention Title</Label><Input id="title" value={inventionTitle} onChange={(event) => setInventionTitle(event.target.value)} /></div>
               <div className="space-y-2"><Label htmlFor="description">Invention Description</Label><Textarea id="description" value={inventionDescription} onChange={(event) => setInventionDescription(event.target.value)} className="min-h-[280px]" /></div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-2"><Label htmlFor="applicant">Applicant Name</Label><Input id="applicant" placeholder="Name of applicant" value={applicantName} onChange={(event) => setApplicantName(event.target.value)} /></div>
+                <div className="space-y-2"><Label htmlFor="appno">Application No.</Label><Input id="appno" placeholder="Optional" value={applicationNo} onChange={(event) => setApplicationNo(event.target.value)} /></div>
+              </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Button onClick={handleGenerateDraft} disabled={isGenerating}>{isGenerating ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Generating Draft...</> : <><Sparkles className="mr-2 h-4 w-4" />Generate Draft</>}</Button>
                 <Button variant="secondary" onClick={handleGenerateFigures}><Shapes className="mr-2 h-4 w-4" />Generate Figure Plan</Button>
